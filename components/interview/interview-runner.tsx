@@ -33,7 +33,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { Label } from "@/components/ui/label"
-import { Progress, ProgressLabel } from "@/components/ui/progress"
+import {
+  Progress,
+  ProgressIndicator,
+  ProgressLabel,
+  ProgressTrack,
+} from "@/components/ui/progress"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip"
 import { getGrid } from "@/lib/grid"
@@ -316,6 +321,9 @@ export function InterviewRunner({ interview, prospect }: Props) {
                       <Kbd>→</Kbd>
                     </span>
                   </div>
+                  <ProgressTrack>
+                    <ProgressIndicator />
+                  </ProgressTrack>
                 </Progress>
                 <Button size="lg" onClick={goNext}>
                   <span className="hidden sm:inline">Suivant</span>
@@ -343,6 +351,7 @@ export function InterviewRunner({ interview, prospect }: Props) {
               <ClientPreview
                 view={step.question.client}
                 fields={step.question.fields}
+                showLabel={false}
                 className="min-h-48"
               />
             ) : (

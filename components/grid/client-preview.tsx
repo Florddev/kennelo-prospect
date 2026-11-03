@@ -8,10 +8,13 @@ import { cn } from "@/lib/utils"
 export function ClientPreview({
   view,
   fields,
+  showLabel = true,
   className,
 }: {
   view: ClientView
   fields: Field[]
+  /** Masque la mention « Écran prospect » quand le contexte l'indique déjà */
+  showLabel?: boolean
   className?: string
 }) {
   let content: React.ReactNode
@@ -57,7 +60,12 @@ export function ClientPreview({
         className
       )}
     >
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <p
+        className={cn(
+          "flex items-center gap-1.5 text-xs text-muted-foreground",
+          !showLabel && "sr-only"
+        )}
+      >
         <Monitor className="size-3.5" /> Écran prospect
       </p>
       <div className="flex flex-1 flex-col items-center justify-center gap-2 py-2 text-center">
