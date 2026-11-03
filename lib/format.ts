@@ -1,0 +1,51 @@
+const dateFormat = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+})
+
+const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+})
+
+export function formatDate(date: Date) {
+  return dateFormat.format(date)
+}
+
+export function formatDateTime(date: Date) {
+  return dateTimeFormat.format(date)
+}
+
+export function isOverdue(date: Date) {
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+  return date < startOfToday
+}
+
+/** Initiales pour les avatars : « Pension des Chênes » → « PC » */
+export function initials(name: string) {
+  const words = name
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 2 || /^\p{Lu}/u.test(w))
+  return (words.length ? words : [name])
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("")
+}
+
+/** Échéance lisible : « Aujourd'hui », « Demain », « Dans 3 j », « Il y a 2 j » */
+export function formatDue(date: Date) {
+  const day = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const diff = Math.round((day(date) - day(new Date())) / 86_400_000)
+  if (diff === 0) return "Aujourd'hui"
+  if (diff === 1) return "Demain"
+  if (diff === -1) return "Hier"
+  if (diff > 1 && diff < 7) return `Dans ${diff} j`
+  if (diff < -1 && diff > -30) return `Il y a ${-diff} j`
+  return formatDate(date)
+}

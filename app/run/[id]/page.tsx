@@ -1,0 +1,36 @@
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+
+import { InterviewRunner } from "@/components/interview/interview-runner"
+import { getInterview } from "@/lib/interviews/queries"
+
+export const metadata: Metadata = { title: "Entretien" }
+
+export default async function RunInterviewPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const interview = await getInterview((await params).id)
+  if (!interview) notFound()
+
+  const { prospect } = interview
+  return (
+    <InterviewRunner
+      interview={{
+        id: interview.id,
+        gridVersion: interview.gridVersion,
+        status: interview.status,
+        startedAt: interview.startedAt,
+        currentStep: interview.currentStep,
+        answers: interview.answers,
+      }}
+      prospect={{
+        id: prospect.id,
+        establishment: prospect.establishment,
+        contactName: prospect.contactName,
+        contactRole: prospect.contactRole,
+      }}
+    />
+  )
+}

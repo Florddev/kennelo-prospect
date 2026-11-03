@@ -1,0 +1,483 @@
+import {
+  ArrowRight,
+  ClipboardList,
+  Globe,
+  Mail,
+  MapPin,
+  NotebookPen,
+  Pencil,
+  Phone,
+  Play,
+  UserRound,
+} from "lucide-react"
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+
+import { ConfirmDeleteButton } from "@/components/confirm-delete-button"
+import { PageHeader, PageTitle } from "@/components/page-header"
+import { ActivityForm } from "@/components/prospects/activity-form"
+import { TaskItem, TimelineItem } from "@/components/prospects/activity-item"
+import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
+import { StatusSelect } from "@/components/prospects/status-select"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardFrame,
+  CardFrameAction,
+  CardFrameDescription,
+  CardFrameHeader,
+  CardFrameTitle,
+  CardPanel,
+} from "@/components/ui/card"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
+import { formatDate, formatDateTime, initials } from "@/lib/format"
+import { createInterview } from "@/lib/interviews/actions"
+import { deleteProspect } from "@/lib/prospects/actions"
+import {
+  INTERVIEW_STATUS_META,
+  SEGMENT_LABELS,
+  SOURCE_LABELS,
+} from "@/lib/prospects/constants"
+import { getProspect, getProspectSummary } from "@/lib/prospects/queries"
+import { cn } from "@/lib/utils"
+
+type Props = { params: Promise<{ id: string }> }
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const prospect = await getProspect((await params).id)
+  return { title: prospect?.establishment ?? "Prospect" }
+}
+
+export default async function ProspectPage({ params }: Props) {
+  const prospect = await getProspect((await params).id)
+  if (!prospect) notFound()
+  const referrer = prospect.referredById
+    ? await getProspectSummary(prospect.referredById)
+    : null
+
+  const tasks = prospect.activities
+    .filter((a) => !a.doneAt)
+    .sort(
+      (a, b) =>
+        (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity)
+    )
+  const history = prospect.activities.filter((a) => a.doneAt)
+  const address = [
+    prospect.address,
+    [prospect.postalCode, prospect.city].filter(Boolean).join(" "),
+  ]
+    .filter(Boolean)
+    .join(", ")
+  const website = prospect.website
+    ? /^https?:\/\//.test(prospect.website)
+      ? prospect.website
+      : `https://${prospect.website}`
+    : null
+
+  return (
+    <>
+      <PageHeader
+        items={[
+          { label: "Prospects", href: "/prospects" },
+          { label: prospect.establishment },
+        ]}
+      />
+
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+        <PageTitle
+          media={
+            <Avatar className="size-14 rounded-2xl">
+              <AvatarFallback className="rounded-2xl font-heading text-lg">
+                {initials(prospect.establishment)}
+              </AvatarFallback>
+            </Avatar>
+          }
+          title={prospect.establishment}
+          description={
+            [
+              prospect.segment && SEGMENT_LABELS[prospect.segment],
+              prospect.city,
+            ]
+              .filter(Boolean)
+              .join(" · ") || "Segment et ville à compléter"
+          }
+        >
+          <StatusSelect prospectId={prospect.id} status={prospect.status} />
+          <ProspectFormDialog
+            prospect={prospect}
+            render={<Button variant="outline" />}
+          >
+            <Pencil />
+            Modifier
+          </ProspectFormDialog>
+          <form action={createInterview.bind(null, prospect.id)}>
+            <Button type="submit">
+              <ClipboardList />
+              Lancer un entretien
+            </Button>
+          </form>
+          <ConfirmDeleteButton
+            title={`Supprimer ${prospect.establishment} ?`}
+            description="Le prospect, son historique de suivi et ses entretiens seront définitivement supprimés."
+            action={deleteProspect.bind(null, prospect.id)}
+          />
+        </PageTitle>
+
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <Tabs defaultValue="follow-up" className="min-w-0 gap-4">
+            <TabsList variant="underline">
+              <TabsTab value="follow-up">
+                Suivi
+                {tasks.length > 0 && (
+                  <Badge
+                    className="not-in-data-active:text-muted-foreground"
+                    variant="outline"
+                  >
+                    {tasks.length}
+                  </Badge>
+                )}
+              </TabsTab>
+              <TabsTab value="interviews">
+                Entretiens
+                <Badge
+                  className="not-in-data-active:text-muted-foreground"
+                  variant="outline"
+                >
+                  {prospect.interviews.length}
+                </Badge>
+              </TabsTab>
+            </TabsList>
+
+            <TabsPanel value="follow-up" className="flex flex-col gap-6">
+              <CardFrame>
+                <CardFrameHeader>
+                  <CardFrameTitle>Nouvelle entrée</CardFrameTitle>
+                  <CardFrameDescription>
+                    Notez un échange, ou planifiez une action avec une échéance.
+                  </CardFrameDescription>
+                </CardFrameHeader>
+                <Card>
+                  <CardPanel>
+                    <ActivityForm prospectId={prospect.id} />
+                  </CardPanel>
+                </Card>
+              </CardFrame>
+
+              {tasks.length > 0 && (
+                <CardFrame>
+                  <CardFrameHeader>
+                    <CardFrameTitle>À faire</CardFrameTitle>
+                  </CardFrameHeader>
+                  <Card>
+                    <CardPanel className="py-1">
+                      <ul className="divide-y">
+                        {tasks.map((a) => (
+                          <TaskItem key={a.id} activity={a} />
+                        ))}
+                      </ul>
+                    </CardPanel>
+                  </Card>
+                </CardFrame>
+              )}
+
+              <CardFrame>
+                <CardFrameHeader>
+                  <CardFrameTitle>Historique</CardFrameTitle>
+                </CardFrameHeader>
+                <Card>
+                  <CardPanel>
+                    {history.length > 0 ? (
+                      <ol>
+                        {history.map((a) => (
+                          <TimelineItem key={a.id} activity={a} />
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="py-4 text-center text-sm text-muted-foreground">
+                        Aucun échange pour l&apos;instant.
+                      </p>
+                    )}
+                  </CardPanel>
+                </Card>
+              </CardFrame>
+            </TabsPanel>
+
+            <TabsPanel value="interviews">
+              {prospect.interviews.length > 0 ? (
+                <CardFrame>
+                  <CardFrameHeader>
+                    <CardFrameTitle>Entretiens découverte</CardFrameTitle>
+                    <CardFrameDescription>
+                      Grille de 40 minutes, remplie en direct.
+                    </CardFrameDescription>
+                  </CardFrameHeader>
+                  <Card>
+                    <CardPanel className="py-1">
+                      <ul className="divide-y">
+                        {prospect.interviews.map((interview) => {
+                          const meta = INTERVIEW_STATUS_META[interview.status]
+                          const open =
+                            interview.status === "draft" ||
+                            interview.status === "in_progress"
+                          return (
+                            <li
+                              key={interview.id}
+                              className="flex flex-wrap items-center gap-3 py-3"
+                            >
+                              <div className="flex min-w-0 flex-1 flex-col">
+                                <Link
+                                  href={`/interviews/${interview.id}`}
+                                  className="text-sm font-medium hover:underline"
+                                >
+                                  Entretien du{" "}
+                                  {formatDateTime(
+                                    interview.startedAt ?? interview.createdAt
+                                  )}
+                                </Link>
+                                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                  <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                      "size-1.5 rounded-full",
+                                      meta.dot
+                                    )}
+                                  />
+                                  {meta.label}
+                                </span>
+                              </div>
+                              {open ? (
+                                <Button
+                                  size="sm"
+                                  render={
+                                    <Link href={`/run/${interview.id}`} />
+                                  }
+                                >
+                                  <Play />
+                                  {interview.status === "draft"
+                                    ? "Démarrer"
+                                    : "Reprendre"}
+                                </Button>
+                              ) : interview.status === "completed" ? (
+                                <Button
+                                  size="sm"
+                                  render={
+                                    <Link
+                                      href={`/interviews/${interview.id}/debrief`}
+                                    />
+                                  }
+                                >
+                                  <NotebookPen />
+                                  Débriefer
+                                </Button>
+                              ) : null}
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                render={
+                                  <Link href={`/interviews/${interview.id}`} />
+                                }
+                              >
+                                Récapitulatif
+                                <ArrowRight />
+                              </Button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </CardPanel>
+                  </Card>
+                </CardFrame>
+              ) : (
+                <Empty className="rounded-2xl border border-dashed py-16">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <ClipboardList />
+                    </EmptyMedia>
+                    <EmptyTitle>Pas encore d&apos;entretien</EmptyTitle>
+                    <EmptyDescription>
+                      Lancez l&apos;entretien découverte pour remplir la grille
+                      en direct, avec l&apos;écran prospect.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    <form action={createInterview.bind(null, prospect.id)}>
+                      <Button type="submit">
+                        <ClipboardList />
+                        Lancer un entretien
+                      </Button>
+                    </form>
+                  </EmptyContent>
+                </Empty>
+              )}
+            </TabsPanel>
+          </Tabs>
+
+          <aside className="flex flex-col gap-6">
+            <CardFrame>
+              <CardFrameHeader>
+                <CardFrameTitle>Coordonnées</CardFrameTitle>
+                <CardFrameAction>
+                  <ProspectFormDialog
+                    prospect={prospect}
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Modifier"
+                      />
+                    }
+                  >
+                    <Pencil />
+                  </ProspectFormDialog>
+                </CardFrameAction>
+              </CardFrameHeader>
+              <Card>
+                <CardPanel>
+                  <dl className="flex flex-col gap-3.5 text-sm">
+                    <InfoRow icon={UserRound} label="Interlocuteur">
+                      {prospect.contactName && (
+                        <>
+                          {prospect.contactName}
+                          {prospect.contactRole && (
+                            <span className="text-muted-foreground">
+                              {" "}
+                              · {prospect.contactRole}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </InfoRow>
+                    <InfoRow icon={Phone} label="Téléphone">
+                      {prospect.phone && (
+                        <a
+                          href={`tel:${prospect.phone.replace(/\s/g, "")}`}
+                          className="hover:underline"
+                        >
+                          {prospect.phone}
+                        </a>
+                      )}
+                    </InfoRow>
+                    <InfoRow icon={Mail} label="E-mail">
+                      {prospect.email && (
+                        <a
+                          href={`mailto:${prospect.email}`}
+                          className="break-all hover:underline"
+                        >
+                          {prospect.email}
+                        </a>
+                      )}
+                    </InfoRow>
+                    <InfoRow icon={Globe} label="Site web">
+                      {website && (
+                        <a
+                          href={website}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="break-all hover:underline"
+                        >
+                          {website.replace(/^https?:\/\//, "")}
+                        </a>
+                      )}
+                    </InfoRow>
+                    <InfoRow icon={MapPin} label="Adresse">
+                      {address || null}
+                    </InfoRow>
+                  </dl>
+                </CardPanel>
+              </Card>
+            </CardFrame>
+
+            <CardFrame>
+              <CardFrameHeader>
+                <CardFrameTitle>Fiche</CardFrameTitle>
+              </CardFrameHeader>
+              <Card>
+                <CardPanel>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
+                    <dt className="text-muted-foreground">Segment</dt>
+                    <dd>
+                      {prospect.segment
+                        ? SEGMENT_LABELS[prospect.segment]
+                        : "—"}
+                    </dd>
+                    <dt className="text-muted-foreground">Source</dt>
+                    <dd>
+                      {prospect.source ? SOURCE_LABELS[prospect.source] : "—"}
+                    </dd>
+                    {referrer && (
+                      <>
+                        <dt className="text-muted-foreground">
+                          Recommandé par
+                        </dt>
+                        <dd>
+                          <Link
+                            href={`/prospects/${referrer.id}`}
+                            className="hover:underline"
+                          >
+                            {referrer.establishment}
+                          </Link>
+                        </dd>
+                      </>
+                    )}
+                    <dt className="text-muted-foreground">Créé le</dt>
+                    <dd>{formatDate(prospect.createdAt)}</dd>
+                    <dt className="text-muted-foreground">Mis à jour</dt>
+                    <dd>{formatDate(prospect.updatedAt)}</dd>
+                  </dl>
+                </CardPanel>
+              </Card>
+            </CardFrame>
+
+            {prospect.notes && (
+              <CardFrame>
+                <CardFrameHeader>
+                  <CardFrameTitle>Notes</CardFrameTitle>
+                </CardFrameHeader>
+                <Card>
+                  <CardPanel>
+                    <p className="text-sm whitespace-pre-wrap">
+                      {prospect.notes}
+                    </p>
+                  </CardPanel>
+                </Card>
+              </CardFrame>
+            )}
+          </aside>
+        </div>
+      </main>
+    </>
+  )
+}
+
+function InfoRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex gap-3">
+      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <div className="flex min-w-0 flex-col">
+        <dt className="sr-only">{label}</dt>
+        <dd className={children ? undefined : "text-muted-foreground"}>
+          {children || "—"}
+        </dd>
+      </div>
+    </div>
+  )
+}
