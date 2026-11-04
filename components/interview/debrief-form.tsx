@@ -1,9 +1,14 @@
 "use client"
 
-import { Info, Save, Sparkles } from "lucide-react"
+import {
+  FloppyDiskIcon,
+  InformationCircleIcon,
+  SparklesIcon,
+} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import { useState, useTransition } from "react"
 
+import { Icon } from "@/components/icon"
 import { FieldInput } from "@/components/interview/field-input"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -149,7 +154,7 @@ export function DebriefForm({
                     {signal.label}
                     {prefilled && (
                       <Badge variant="info" size="sm">
-                        <Sparkles />
+                        <Icon icon={SparklesIcon} />
                         prérempli
                       </Badge>
                     )}
@@ -187,7 +192,7 @@ export function DebriefForm({
               onChange={(key, value) => update(CHECKLIST_KEY, key, value)}
             />
             <Alert variant="info">
-              <Info />
+              <Icon icon={InformationCircleIcon} />
               <AlertDescription>
                 À l&apos;enregistrement, le prospect passe en « Débriefé », son
                 segment est mis à jour et la prochaine action (D5) rejoint son
@@ -206,7 +211,7 @@ export function DebriefForm({
           Annuler
         </Button>
         <Button type="submit" size="lg" loading={pending}>
-          <Save />
+          <Icon icon={FloppyDiskIcon} />
           Enregistrer le débrief
         </Button>
       </div>

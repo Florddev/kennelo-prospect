@@ -1,8 +1,9 @@
 "use client";
 
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
-import { ChevronRightIcon } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import type * as React from "react";
+import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
 export const ContextMenu: typeof ContextMenuPrimitive.Root =
@@ -308,7 +309,7 @@ export function ContextMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ms-auto -me-0.5 opacity-80" />
+      <Icon icon={ArrowRight01Icon} className="ms-auto -me-0.5 opacity-80" />
     </ContextMenuPrimitive.SubmenuTrigger>
   );
 }

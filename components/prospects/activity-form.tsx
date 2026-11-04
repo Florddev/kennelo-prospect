@@ -1,9 +1,10 @@
 "use client"
 
-import { Send } from "lucide-react"
+import { SentIcon } from "@hugeicons/core-free-icons"
 import { useRef, useState, useTransition } from "react"
 
 import { DatePicker } from "@/components/date-picker"
+import { Icon } from "@/components/icon"
 import { ACTIVITY_ICONS } from "@/components/prospects/activity-icons"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
@@ -64,10 +65,10 @@ export function ActivityForm({ prospectId }: { prospectId: string }) {
           }
         >
           {ACTIVITY_TYPES.map((t) => {
-            const Icon = ACTIVITY_ICONS[t]
+            const icon = ACTIVITY_ICONS[t]
             return (
               <ToggleGroupItem key={t} value={t}>
-                <Icon />
+                <Icon icon={icon} />
                 {ACTIVITY_LABELS[t]}
               </ToggleGroupItem>
             )
@@ -93,7 +94,7 @@ export function ActivityForm({ prospectId }: { prospectId: string }) {
           <FieldError />
         </Field>
         <Button type="submit" loading={pending}>
-          <Send />
+          <Icon icon={SentIcon} />
           Ajouter
         </Button>
       </div>

@@ -1,12 +1,9 @@
 "use client";
 
 import { type DateLib, DayPicker } from "@daypicker/react";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronsUpDownIcon,
-} from "lucide-react";
+import { ArrowLeft01Icon, ArrowRight01Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import type * as React from "react";
+import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
 const buttonClassNames =
@@ -81,7 +78,7 @@ export function Calendar({
     }): React.ReactElement => {
       if (orientation === "left") {
         return (
-          <ChevronLeftIcon
+          <Icon icon={ArrowLeft01Icon}
             className={cn(className, "rtl:rotate-180")}
             {...props}
             aria-hidden="true"
@@ -91,7 +88,7 @@ export function Calendar({
 
       if (orientation === "right") {
         return (
-          <ChevronRightIcon
+          <Icon icon={ArrowRight01Icon}
             className={cn(className, "rtl:rotate-180")}
             {...props}
             aria-hidden="true"
@@ -100,7 +97,7 @@ export function Calendar({
       }
 
       return (
-        <ChevronsUpDownIcon
+        <Icon icon={UnfoldMoreIcon}
           className={className}
           {...props}
           aria-hidden="true"

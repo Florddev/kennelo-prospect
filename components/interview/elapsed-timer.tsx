@@ -1,8 +1,9 @@
 "use client"
 
-import { Timer } from "lucide-react"
+import { Timer02Icon } from "@hugeicons/core-free-icons"
 import { useSyncExternalStore } from "react"
 
+import { Icon } from "@/components/icon"
 import { cn } from "@/lib/utils"
 
 // Horloge à la seconde. Côté serveur elle vaut null : le rendu serveur et la
@@ -58,7 +59,7 @@ export function ElapsedTimer({
             : "text-muted-foreground"
       )}
     >
-      <Timer className="size-4" />
+      <Icon icon={Timer02Icon} className="size-4" />
       {elapsed == null
         ? "--:--"
         : `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`}

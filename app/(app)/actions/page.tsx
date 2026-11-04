@@ -1,6 +1,10 @@
-import { CircleCheck, ListTodo } from "lucide-react"
+import {
+  CheckmarkCircle02Icon,
+  TaskDaily01Icon,
+} from "@hugeicons/core-free-icons"
 import type { Metadata } from "next"
 
+import { Icon } from "@/components/icon"
 import { PageHeader, PageTitle } from "@/components/page-header"
 import { TaskItem } from "@/components/prospects/activity-item"
 import { Badge } from "@/components/ui/badge"
@@ -65,7 +69,7 @@ export default async function ActionsPage() {
           <Empty className="rounded-2xl border border-dashed py-20">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <ListTodo />
+                <Icon icon={TaskDaily01Icon} />
               </EmptyMedia>
               <EmptyTitle>Rien à faire</EmptyTitle>
               <EmptyDescription>
@@ -113,7 +117,7 @@ export default async function ActionsPage() {
                   <Empty className="rounded-2xl border border-dashed py-12">
                     <EmptyHeader>
                       <EmptyMedia variant="icon">
-                        <CircleCheck />
+                        <Icon icon={CheckmarkCircle02Icon} />
                       </EmptyMedia>
                       <EmptyTitle>Rien ici</EmptyTitle>
                       <EmptyDescription>

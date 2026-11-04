@@ -1,8 +1,9 @@
 "use client"
 
-import { Moon, Sun } from "lucide-react"
+import { Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons"
 import { useTheme } from "next-themes"
 
+import { Icon } from "@/components/icon"
 import { SidebarMenuButton } from "@/components/ui/sidebar"
 
 export function ThemeToggle() {
@@ -16,8 +17,8 @@ export function ThemeToggle() {
     >
       {/* Le thème n'est connu que côté client : libellés gérés en CSS pour
           éviter un écart d'hydratation */}
-      <Sun className="dark:hidden" />
-      <Moon className="hidden dark:block" />
+      <Icon icon={Sun03Icon} className="dark:hidden" />
+      <Icon icon={Moon02Icon} className="hidden dark:block" />
       <span className="dark:hidden">Thème clair</span>
       <span className="hidden dark:inline">Thème sombre</span>
     </SidebarMenuButton>

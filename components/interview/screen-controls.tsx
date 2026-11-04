@@ -1,7 +1,12 @@
 "use client"
 
-import { Eye, EyeOff, Monitor } from "lucide-react"
+import {
+  ComputerIcon,
+  ViewIcon,
+  ViewOffSlashIcon,
+} from "@hugeicons/core-free-icons"
 
+import { Icon } from "@/components/icon"
 import { Button } from "@/components/ui/button"
 import { Group } from "@/components/ui/group"
 import { toastManager } from "@/components/ui/toast"
@@ -45,7 +50,7 @@ export function ScreenControls({
             linked ? "bg-emerald-500" : "bg-muted-foreground/48"
           )}
         />
-        <Monitor />
+        <Icon icon={ComputerIcon} />
         <span className="hidden md:inline">
           {linked ? "Écran prospect" : "Ouvrir l'écran prospect"}
         </span>
@@ -62,7 +67,11 @@ export function ScreenControls({
             />
           }
         >
-          {blackout ? <EyeOff /> : <Eye />}
+          {blackout ? (
+            <Icon icon={ViewOffSlashIcon} />
+          ) : (
+            <Icon icon={ViewIcon} />
+          )}
         </TooltipTrigger>
         <TooltipPopup>
           {blackout ? "Réafficher" : "Masquer"} l&apos;écran prospect (B)

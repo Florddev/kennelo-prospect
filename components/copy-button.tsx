@@ -1,8 +1,9 @@
 "use client"
 
-import { Check, Copy } from "lucide-react"
+import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { useState } from "react"
 
+import { Icon } from "@/components/icon"
 import { Button } from "@/components/ui/button"
 import { toastManager } from "@/components/ui/toast"
 
@@ -27,7 +28,7 @@ export function CopyButton({
 
   return (
     <Button variant="outline" onClick={copy}>
-      {copied ? <Check /> : <Copy />}
+      {copied ? <Icon icon={Tick02Icon} /> : <Icon icon={Copy01Icon} />}
       {copied ? "Copié" : children}
     </Button>
   )

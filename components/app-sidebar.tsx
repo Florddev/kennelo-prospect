@@ -1,15 +1,16 @@
 "use client"
 
 import {
-  ClipboardList,
-  LayoutDashboard,
-  ListTodo,
-  PawPrint,
-  Users,
-} from "lucide-react"
+  CheckListIcon,
+  DashboardSquare01Icon,
+  PawPrintIcon,
+  TaskDaily01Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { Icon } from "@/components/icon"
 import { ThemeToggle } from "@/components/theme-toggle"
 import {
   Sidebar,
@@ -33,33 +34,33 @@ export function AppSidebar({ counts }: { counts: Counts }) {
     href === "/" ? pathname === "/" : pathname.startsWith(href)
 
   const pilotage = [
-    { href: "/", label: "Tableau de bord", icon: LayoutDashboard },
+    { href: "/", label: "Tableau de bord", icon: DashboardSquare01Icon },
     {
       href: "/prospects",
       label: "Prospects",
-      icon: Users,
+      icon: UserGroupIcon,
       badge: counts.prospects,
     },
     {
       href: "/actions",
       label: "À faire",
-      icon: ListTodo,
+      icon: TaskDaily01Icon,
       badge: counts.actionsDue,
     },
   ]
   const outils = [
-    { href: "/grille", label: "Grille d'entretien", icon: ClipboardList },
+    { href: "/grille", label: "Grille d'entretien", icon: CheckListIcon },
   ]
 
   const renderItems = (items: typeof pilotage) =>
-    items.map(({ href, label, icon: Icon, badge }) => (
+    items.map(({ href, label, icon, badge }) => (
       <SidebarMenuItem key={href}>
         <SidebarMenuButton
           isActive={isActive(href)}
           render={<Link href={href} />}
           tooltip={label}
         >
-          <Icon />
+          <Icon icon={icon} />
           <span>{label}</span>
         </SidebarMenuButton>
         {badge ? <SidebarMenuBadge>{badge}</SidebarMenuBadge> : null}
@@ -77,7 +78,7 @@ export function AppSidebar({ counts }: { counts: Counts }) {
               tooltip="Kennelo"
             >
               <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <PawPrint className="size-4" />
+                <Icon icon={PawPrintIcon} className="size-4" />
               </span>
               <span className="flex flex-col leading-tight">
                 <span className="font-heading font-semibold">Kennelo</span>

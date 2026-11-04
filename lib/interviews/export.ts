@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/format"
 import type { Field, Grid } from "@/lib/grid"
 
 import {
+  answerFields,
   detailKey,
   engagementLevel,
   hasContent,
@@ -125,7 +126,7 @@ export function interviewToMarkdown(
 
   for (const section of grid.sections) {
     const entries = section.questions.flatMap((q) => {
-      const texts = q.fields.flatMap((f) => {
+      const texts = answerFields(q).flatMap((f) => {
         const text = answerText(f, answers[q.id] ?? {})
         return text ? [f.label ? `${f.label} : ${text}` : text] : []
       })

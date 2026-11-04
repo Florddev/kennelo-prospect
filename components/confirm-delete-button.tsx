@@ -1,8 +1,9 @@
 "use client"
 
-import { Trash2 } from "lucide-react"
+import { Delete02Icon } from "@hugeicons/core-free-icons"
 import { useTransition } from "react"
 
+import { Icon } from "@/components/icon"
 import {
   AlertDialog,
   AlertDialogClose,
@@ -30,7 +31,7 @@ export function ConfirmDeleteButton({ title, description, action }: Props) {
       <AlertDialogTrigger
         render={<Button variant="ghost" size="icon" aria-label="Supprimer" />}
       >
-        <Trash2 />
+        <Icon icon={Delete02Icon} />
       </AlertDialogTrigger>
       <AlertDialogPopup>
         <AlertDialogHeader>

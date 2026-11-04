@@ -1,18 +1,19 @@
 import {
-  Check,
-  CircleAlert,
-  ClipboardList,
-  NotebookPen,
-  Play,
-  Quote,
-  X,
-} from "lucide-react"
+  AlertCircleIcon,
+  Cancel01Icon,
+  CheckListIcon,
+  NoteEditIcon,
+  PlayIcon,
+  QuoteDownIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button"
 import { CopyButton } from "@/components/copy-button"
+import { Icon } from "@/components/icon"
 import { AnswerView } from "@/components/interview/answer-view"
 import {
   DebriefSummary,
@@ -55,6 +56,7 @@ import { formatDateTime } from "@/lib/format"
 import { getGrid, type Field, type Question } from "@/lib/grid"
 import { deleteInterview } from "@/lib/interviews/actions"
 import {
+  answerFields,
   engagementLevel,
   hasContent,
   isFieldAnswered,
@@ -173,7 +175,7 @@ export default async function InterviewRecapPage({ params }: Props) {
             variant="outline"
             render={<Link href={`/run/${interview.id}`} />}
           >
-            <Play />
+            <Icon icon={PlayIcon} />
             {interview.status === "draft" ? "Démarrer" : "Reprendre la saisie"}
           </Button>
           {answeredCount > 0 && (
@@ -184,7 +186,7 @@ export default async function InterviewRecapPage({ params }: Props) {
               variant={hasDebrief ? "outline" : "default"}
               render={<Link href={`/interviews/${interview.id}/debrief`} />}
             >
-              <NotebookPen />
+              <Icon icon={NoteEditIcon} />
               {hasDebrief ? "Modifier le débrief" : "Débriefer"}
             </Button>
           )}
@@ -199,7 +201,7 @@ export default async function InterviewRecapPage({ params }: Props) {
           <Empty className="rounded-2xl border border-dashed py-20">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <ClipboardList />
+                <Icon icon={CheckListIcon} />
               </EmptyMedia>
               <EmptyTitle>Aucune réponse pour l&apos;instant</EmptyTitle>
               <EmptyDescription>
@@ -209,7 +211,7 @@ export default async function InterviewRecapPage({ params }: Props) {
             </EmptyHeader>
             <EmptyContent>
               <Button render={<Link href={`/run/${interview.id}`} />}>
-                <Play />
+                <Icon icon={PlayIcon} />
                 Ouvrir l&apos;entretien
               </Button>
             </EmptyContent>
@@ -229,14 +231,19 @@ export default async function InterviewRecapPage({ params }: Props) {
               </TabsTab>
               <TabsTab value="debrief">
                 Débrief
-                {hasDebrief && <Check className="size-3.5 text-emerald-500" />}
+                {hasDebrief && (
+                  <Icon
+                    icon={Tick02Icon}
+                    className="size-3.5 text-emerald-500"
+                  />
+                )}
               </TabsTab>
             </TabsList>
 
             <TabsPanel value="summary" className="flex flex-col gap-6">
               {missingEssentials.length > 0 && (
                 <Alert variant="warning">
-                  <CircleAlert />
+                  <Icon icon={AlertCircleIcon} />
                   <AlertTitle>
                     {missingEssentials.length} question
                     {missingEssentials.length > 1 ? "s" : ""} essentielle
@@ -320,9 +327,14 @@ export default async function InterviewRecapPage({ params }: Props) {
                                 )}
                               >
                                 {answer === "yes" && (
-                                  <Check className="size-3" />
+                                  <Icon icon={Tick02Icon} className="size-3" />
                                 )}
-                                {answer === "no" && <X className="size-3" />}
+                                {answer === "no" && (
+                                  <Icon
+                                    icon={Cancel01Icon}
+                                    className="size-3"
+                                  />
+                                )}
                               </span>
                               <span
                                 className={cn(
@@ -344,7 +356,10 @@ export default async function InterviewRecapPage({ params }: Props) {
                 <CardFrame>
                   <CardFrameHeader>
                     <CardFrameTitle className="flex items-center gap-2">
-                      <Quote className="size-4 text-amber-500" />
+                      <Icon
+                        icon={QuoteDownIcon}
+                        className="size-4 text-amber-500"
+                      />
                       Verbatims
                     </CardFrameTitle>
                     <CardFrameDescription>
@@ -436,7 +451,7 @@ export default async function InterviewRecapPage({ params }: Props) {
                                 </p>
                                 {answered ? (
                                   <dl className="flex flex-col gap-3 text-sm">
-                                    {q.fields
+                                    {answerFields(q)
                                       .filter((f) =>
                                         isFieldAnswered(f, qAnswers[f.id])
                                       )
@@ -486,7 +501,7 @@ export default async function InterviewRecapPage({ params }: Props) {
                 <Empty className="rounded-2xl border border-dashed py-16">
                   <EmptyHeader>
                     <EmptyMedia variant="icon">
-                      <NotebookPen />
+                      <Icon icon={NoteEditIcon} />
                     </EmptyMedia>
                     <EmptyTitle>Pas encore débriefé</EmptyTitle>
                     <EmptyDescription>
@@ -501,7 +516,7 @@ export default async function InterviewRecapPage({ params }: Props) {
                           <Link href={`/interviews/${interview.id}/debrief`} />
                         }
                       >
-                        <NotebookPen />
+                        <Icon icon={NoteEditIcon} />
                         Débriefer
                       </Button>
                     </EmptyContent>

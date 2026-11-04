@@ -1,15 +1,16 @@
 import {
-  Clock,
-  Info,
-  Lightbulb,
-  Monitor,
-  Repeat,
-  Sparkles,
-  Star,
-} from "lucide-react"
+  BulbIcon,
+  Clock01Icon,
+  ComputerIcon,
+  InformationCircleIcon,
+  RepeatIcon,
+  SparklesIcon,
+  StarIcon,
+} from "@hugeicons/core-free-icons"
 import type { Metadata } from "next"
 
 import { ClientPreview } from "@/components/grid/client-preview"
+import { Icon } from "@/components/icon"
 import { PageHeader, PageTitle } from "@/components/page-header"
 import {
   Accordion,
@@ -92,14 +93,19 @@ export default function GridPage() {
             <Card>
               <CardPanel className="flex flex-col gap-2.5 text-sm">
                 <span className="flex items-center gap-2">
-                  <Star className="size-4 fill-amber-400 text-amber-500" />{" "}
+                  <Icon
+                    icon={StarIcon}
+                    className="size-4 fill-amber-400 text-amber-500"
+                  />{" "}
                   Question essentielle
                 </span>
                 <span className="flex items-center gap-2">
-                  <Repeat className="size-4" /> Partie toujours posée
+                  <Icon icon={RepeatIcon} className="size-4" /> Partie toujours
+                  posée
                 </span>
                 <span className="flex items-center gap-2">
-                  <Monitor className="size-4" /> Ce que voit le prospect
+                  <Icon icon={ComputerIcon} className="size-4" /> Ce que voit le
+                  prospect
                 </span>
               </CardPanel>
             </Card>
@@ -108,24 +114,24 @@ export default function GridPage() {
 
         <Accordion multiple className="rounded-2xl border bg-card px-4">
           {grid.sections.map((section) => {
-            const SectionIcon = gridIcons[section.icon]
+            const sectionIcon = gridIcons[section.icon]
             return (
               <AccordionItem key={section.id} value={section.id}>
                 <AccordionTrigger>
                   <span className="flex flex-1 flex-wrap items-center gap-3">
                     <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                      <SectionIcon className="size-4" />
+                      <Icon icon={sectionIcon} className="size-4" />
                     </span>
                     <span className="font-heading font-semibold">
                       {section.number}. {section.title}
                     </span>
                     <Badge variant="outline" size="sm">
-                      <Clock />
+                      <Icon icon={Clock01Icon} />
                       {section.durationMin} min
                     </Badge>
                     {section.always && (
                       <Badge variant="info" size="sm">
-                        <Repeat />
+                        <Icon icon={RepeatIcon} />
                         Toujours posée
                       </Badge>
                     )}
@@ -137,7 +143,7 @@ export default function GridPage() {
                   </p>
                   {section.briefing && (
                     <Alert variant="info">
-                      <Info />
+                      <Icon icon={InformationCircleIcon} />
                       <AlertDescription>{section.briefing}</AlertDescription>
                     </Alert>
                   )}
@@ -152,7 +158,8 @@ export default function GridPage() {
                             {q.id}
                           </span>
                           {q.essential && (
-                            <Star
+                            <Icon
+                              icon={StarIcon}
                               aria-label="Question essentielle"
                               className="size-3.5 fill-amber-400 text-amber-500"
                             />
@@ -163,7 +170,10 @@ export default function GridPage() {
                           <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
                             {q.guidance.map((g) => (
                               <li key={g} className="flex gap-2">
-                                <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
+                                <Icon
+                                  icon={BulbIcon}
+                                  className="mt-0.5 size-3.5 shrink-0 text-amber-500"
+                                />
                                 {g}
                               </li>
                             ))}
@@ -213,7 +223,7 @@ export default function GridPage() {
                       {signal.label}
                       {signal.prefill && (
                         <span className="flex items-center gap-1 text-xs">
-                          <Sparkles className="size-3" />
+                          <Icon icon={SparklesIcon} className="size-3" />
                           {signal.prefill.kind === "answer"
                             ? `depuis ${signal.prefill.from.split(".").slice(0, 2).join(".")}`
                             : signal.prefill.kind === "engagement"

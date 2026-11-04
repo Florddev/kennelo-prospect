@@ -1,8 +1,9 @@
 "use client"
 
-import { Expand, PawPrint } from "lucide-react"
+import { Maximize01Icon, PawPrintIcon } from "@hugeicons/core-free-icons"
 import { useEffect, useRef, useState } from "react"
 
+import { Icon } from "@/components/icon"
 import { Button } from "@/components/ui/button"
 import { gridIcons } from "@/lib/grid/icons"
 import type {
@@ -79,7 +80,7 @@ export function PresentationScreen({ interviewId }: { interviewId: string }) {
           </span>
           {view.brand && (
             <span className="flex items-center gap-2 font-semibold text-foreground">
-              <PawPrint className="size-5" />
+              <Icon icon={PawPrintIcon} className="size-5" />
               Kennelo
             </span>
           )}
@@ -102,7 +103,7 @@ export function PresentationScreen({ interviewId }: { interviewId: string }) {
             void document.documentElement.requestFullscreen().catch(() => {})
           }
         >
-          <Expand />
+          <Icon icon={Maximize01Icon} />
           Plein écran
         </Button>
       )}
@@ -149,12 +150,12 @@ function ViewContent({ view }: { view: ScreenView }) {
         </Centered>
       )
     case "question": {
-      const Icon = view.icon ? gridIcons[view.icon] : null
+      const icon = view.icon ? gridIcons[view.icon] : null
       return (
         <Centered>
-          {Icon && (
+          {icon && (
             <span className="flex size-20 items-center justify-center rounded-3xl bg-muted text-muted-foreground">
-              <Icon className="size-10" />
+              <Icon icon={icon} className="size-10" />
             </span>
           )}
           <h1 className="max-w-5xl text-4xl leading-[1.1] font-semibold tracking-tight text-balance md:text-6xl">
@@ -175,14 +176,17 @@ function ViewContent({ view }: { view: ScreenView }) {
               )}
             >
               {view.tiles.map((tile) => {
-                const TileIcon = tile.icon ? gridIcons[tile.icon] : null
+                const tileIcon = tile.icon ? gridIcons[tile.icon] : null
                 return (
                   <div
                     key={tile.label}
                     className="flex flex-col items-center justify-center gap-3 rounded-2xl border bg-card px-4 py-6 text-center"
                   >
-                    {TileIcon && (
-                      <TileIcon className="size-10 text-muted-foreground" />
+                    {tileIcon && (
+                      <Icon
+                        icon={tileIcon}
+                        className="size-10 text-muted-foreground"
+                      />
                     )}
                     <span className="text-xl leading-tight font-medium md:text-2xl">
                       {tile.label}
@@ -199,11 +203,11 @@ function ViewContent({ view }: { view: ScreenView }) {
 }
 
 function SectionIntro({ section }: { section: ScreenSection }) {
-  const Icon = gridIcons[section.icon]
+  const icon = gridIcons[section.icon]
   return (
     <div className="animate-in fade-in zoom-in-95 flex flex-1 flex-col items-center justify-center gap-6 duration-700">
       <span className="flex size-24 items-center justify-center rounded-3xl bg-primary text-primary-foreground">
-        <Icon className="size-12" />
+        <Icon icon={icon} className="size-12" />
       </span>
       <p className="text-2xl text-muted-foreground tabular-nums">
         Partie {section.number}

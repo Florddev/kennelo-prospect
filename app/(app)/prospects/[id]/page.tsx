@@ -1,20 +1,22 @@
 import {
-  ArrowRight,
-  ClipboardList,
-  Globe,
-  Mail,
-  MapPin,
-  NotebookPen,
-  Pencil,
-  Phone,
-  Play,
-  UserRound,
-} from "lucide-react"
+  ArrowRight02Icon,
+  Call02Icon,
+  CheckListIcon,
+  Globe02Icon,
+  Location01Icon,
+  Mail01Icon,
+  NoteEditIcon,
+  PencilEdit02Icon,
+  PlayIcon,
+  UserIcon,
+} from "@hugeicons/core-free-icons"
+import type { IconSvgElement } from "@hugeicons/react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button"
+import { Icon } from "@/components/icon"
 import { PageHeader, PageTitle } from "@/components/page-header"
 import { ActivityForm } from "@/components/prospects/activity-form"
 import { TaskItem, TimelineItem } from "@/components/prospects/activity-item"
@@ -118,12 +120,12 @@ export default async function ProspectPage({ params }: Props) {
             prospect={prospect}
             render={<Button variant="outline" />}
           >
-            <Pencil />
+            <Icon icon={PencilEdit02Icon} />
             Modifier
           </ProspectFormDialog>
           <form action={createInterview.bind(null, prospect.id)}>
             <Button type="submit">
-              <ClipboardList />
+              <Icon icon={CheckListIcon} />
               Lancer un entretien
             </Button>
           </form>
@@ -263,7 +265,7 @@ export default async function ProspectPage({ params }: Props) {
                                     <Link href={`/run/${interview.id}`} />
                                   }
                                 >
-                                  <Play />
+                                  <Icon icon={PlayIcon} />
                                   {interview.status === "draft"
                                     ? "Démarrer"
                                     : "Reprendre"}
@@ -277,7 +279,7 @@ export default async function ProspectPage({ params }: Props) {
                                     />
                                   }
                                 >
-                                  <NotebookPen />
+                                  <Icon icon={NoteEditIcon} />
                                   Débriefer
                                 </Button>
                               ) : null}
@@ -289,7 +291,7 @@ export default async function ProspectPage({ params }: Props) {
                                 }
                               >
                                 Récapitulatif
-                                <ArrowRight />
+                                <Icon icon={ArrowRight02Icon} />
                               </Button>
                             </li>
                           )
@@ -302,7 +304,7 @@ export default async function ProspectPage({ params }: Props) {
                 <Empty className="rounded-2xl border border-dashed py-16">
                   <EmptyHeader>
                     <EmptyMedia variant="icon">
-                      <ClipboardList />
+                      <Icon icon={CheckListIcon} />
                     </EmptyMedia>
                     <EmptyTitle>Pas encore d&apos;entretien</EmptyTitle>
                     <EmptyDescription>
@@ -313,7 +315,7 @@ export default async function ProspectPage({ params }: Props) {
                   <EmptyContent>
                     <form action={createInterview.bind(null, prospect.id)}>
                       <Button type="submit">
-                        <ClipboardList />
+                        <Icon icon={CheckListIcon} />
                         Lancer un entretien
                       </Button>
                     </form>
@@ -338,14 +340,14 @@ export default async function ProspectPage({ params }: Props) {
                       />
                     }
                   >
-                    <Pencil />
+                    <Icon icon={PencilEdit02Icon} />
                   </ProspectFormDialog>
                 </CardFrameAction>
               </CardFrameHeader>
               <Card>
                 <CardPanel>
                   <dl className="flex flex-col gap-3.5 text-sm">
-                    <InfoRow icon={UserRound} label="Interlocuteur">
+                    <InfoRow icon={UserIcon} label="Interlocuteur">
                       {prospect.contactName && (
                         <>
                           {prospect.contactName}
@@ -358,7 +360,7 @@ export default async function ProspectPage({ params }: Props) {
                         </>
                       )}
                     </InfoRow>
-                    <InfoRow icon={Phone} label="Téléphone">
+                    <InfoRow icon={Call02Icon} label="Téléphone">
                       {prospect.phone && (
                         <a
                           href={`tel:${prospect.phone.replace(/\s/g, "")}`}
@@ -368,7 +370,7 @@ export default async function ProspectPage({ params }: Props) {
                         </a>
                       )}
                     </InfoRow>
-                    <InfoRow icon={Mail} label="E-mail">
+                    <InfoRow icon={Mail01Icon} label="E-mail">
                       {prospect.email && (
                         <a
                           href={`mailto:${prospect.email}`}
@@ -378,7 +380,7 @@ export default async function ProspectPage({ params }: Props) {
                         </a>
                       )}
                     </InfoRow>
-                    <InfoRow icon={Globe} label="Site web">
+                    <InfoRow icon={Globe02Icon} label="Site web">
                       {website && (
                         <a
                           href={website}
@@ -390,7 +392,7 @@ export default async function ProspectPage({ params }: Props) {
                         </a>
                       )}
                     </InfoRow>
-                    <InfoRow icon={MapPin} label="Adresse">
+                    <InfoRow icon={Location01Icon} label="Adresse">
                       {address || null}
                     </InfoRow>
                   </dl>
@@ -461,21 +463,24 @@ export default async function ProspectPage({ params }: Props) {
 }
 
 function InfoRow({
-  icon: Icon,
+  icon,
   label,
   children,
 }: {
-  icon: React.ComponentType<{ className?: string }>
+  icon: IconSvgElement
   label: string
   children: React.ReactNode
 }) {
   return (
     <div className="flex gap-3">
-      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <Icon
+        icon={icon}
+        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+      />
       <div className="flex min-w-0 flex-col">
         <dt className="sr-only">{label}</dt>
-        <dd className={children ? undefined : "text-muted-foreground"}>
-          {children || "—"}
+        <dd className={children ? undefined : "text-muted-foreground/72"}>
+          {children || `${label} à compléter`}
         </dd>
       </div>
     </div>

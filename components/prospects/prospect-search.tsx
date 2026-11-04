@@ -1,9 +1,10 @@
 "use client"
 
-import { Search } from "lucide-react"
+import { Search01Icon } from "@hugeicons/core-free-icons"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef } from "react"
 
+import { Icon } from "@/components/icon"
 import {
   InputGroup,
   InputGroupAddon,
@@ -36,7 +37,7 @@ export function ProspectSearch({
   return (
     <InputGroup className="sm:max-w-sm">
       <InputGroupAddon>
-        <Search />
+        <Icon icon={Search01Icon} />
       </InputGroupAddon>
       <InputGroupInput
         type="search"

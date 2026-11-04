@@ -29,11 +29,23 @@ export function hasContent(row: TableRow) {
   return Object.values(row).some((v) => String(v ?? "").trim() !== "")
 }
 
+/** Note libre que l'enquêteur peut ajouter à toute question */
+export const NOTE_FIELD = {
+  id: "_note",
+  kind: "longtext",
+  label: "Note",
+} as const satisfies Field
+
+/** Champs saisis pour une question : ceux de la grille, puis la note libre */
+export function answerFields(question: Question): Field[] {
+  return question.fields.length ? [...question.fields, NOTE_FIELD] : []
+}
+
 export function isQuestionAnswered(
   question: Question,
   answers: QuestionAnswers | undefined
 ) {
-  return question.fields.some((f) => isFieldAnswered(f, answers?.[f.id]))
+  return answerFields(question).some((f) => isFieldAnswered(f, answers?.[f.id]))
 }
 
 export function tableTotal(rows: TableRow[], column: string) {

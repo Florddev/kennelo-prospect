@@ -1,9 +1,10 @@
 "use client"
 
-import { Trash2 } from "lucide-react"
+import { Delete02Icon } from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import { useTransition } from "react"
 
+import { Icon } from "@/components/icon"
 import { ACTIVITY_ICONS } from "@/components/prospects/activity-icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -80,7 +81,7 @@ export function TaskItem({
 
 /** Entrée de l'historique de suivi (frise) */
 export function TimelineItem({ activity }: { activity: Activity }) {
-  const Icon = ACTIVITY_ICONS[activity.type]
+  const icon = ACTIVITY_ICONS[activity.type]
   const date = activity.doneAt ?? activity.createdAt
   const isStatusChange =
     activity.type === "note" && activity.content.startsWith("Statut : ")
@@ -97,7 +98,7 @@ export function TimelineItem({ activity }: { activity: Activity }) {
           isStatusChange ? "text-muted-foreground" : "text-foreground"
         )}
       >
-        <Icon className="size-3.5" />
+        <Icon icon={icon} className="size-3.5" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
@@ -142,7 +143,7 @@ function DeleteActivityButton({ id }: { id: string }) {
           />
         }
       >
-        <Trash2 />
+        <Icon icon={Delete02Icon} />
       </TooltipTrigger>
       <TooltipPopup>Supprimer</TooltipPopup>
     </Tooltip>

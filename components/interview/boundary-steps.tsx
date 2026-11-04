@@ -1,7 +1,15 @@
 "use client"
 
-import { ArrowRight, CircleAlert, Flag, Play, Star, Timer } from "lucide-react"
+import {
+  AlertCircleIcon,
+  ArrowRight02Icon,
+  Flag02Icon,
+  PlayIcon,
+  StarIcon,
+  Timer02Icon,
+} from "@hugeicons/core-free-icons"
 
+import { Icon } from "@/components/icon"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -50,7 +58,7 @@ export function IntroStep({
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           <Badge variant="outline">
-            <Timer />
+            <Icon icon={Timer02Icon} />
             {grid.durationMin} min
           </Badge>
           <Badge variant="outline">{grid.sections.length} parties</Badge>
@@ -89,7 +97,7 @@ export function IntroStep({
       </CardFrame>
 
       <Alert variant="info">
-        <Star />
+        <Icon icon={StarIcon} />
         <AlertTitle>Le temps manque ?</AlertTitle>
         <AlertDescription>
           Activez le mode pressé : seules les questions essentielles et les
@@ -103,7 +111,7 @@ export function IntroStep({
         loading={pending}
         onClick={onStart}
       >
-        {started ? <ArrowRight /> : <Play />}
+        {started ? <Icon icon={ArrowRight02Icon} /> : <Icon icon={PlayIcon} />}
         {started ? "Reprendre l'entretien" : "Démarrer l'entretien"}
       </Button>
     </div>
@@ -143,7 +151,7 @@ export function EndStep({
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
         <Badge variant="outline" className="self-start">
-          <Flag />
+          <Icon icon={Flag02Icon} />
           Clôture
         </Badge>
         <h1 className="font-heading text-3xl font-semibold tracking-tight md:text-4xl">
@@ -190,7 +198,7 @@ export function EndStep({
         <CardFrame>
           <CardFrameHeader>
             <CardFrameTitle className="flex items-center gap-2">
-              <CircleAlert className="size-4 text-amber-500" />
+              <Icon icon={AlertCircleIcon} className="size-4 text-amber-500" />
               {missingEssentials.length} essentielle
               {missingEssentials.length > 1 ? "s" : ""} sans réponse
             </CardFrameTitle>
@@ -210,7 +218,10 @@ export function EndStep({
                         {s.question.id}
                       </span>
                       <span className="truncate">{s.question.prompt}</span>
-                      <ArrowRight className="ms-auto size-4 shrink-0 text-muted-foreground" />
+                      <Icon
+                        icon={ArrowRight02Icon}
+                        className="ms-auto size-4 shrink-0 text-muted-foreground"
+                      />
                     </button>
                   </li>
                 ))}
@@ -226,7 +237,7 @@ export function EndStep({
         loading={pending}
         onClick={onFinish}
       >
-        <Flag />
+        <Icon icon={Flag02Icon} />
         Terminer et voir le récapitulatif
       </Button>
     </div>

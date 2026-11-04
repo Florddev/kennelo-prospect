@@ -1,6 +1,12 @@
-import { ArrowRight, NotebookPen, Pencil, Users } from "lucide-react"
+import {
+  ArrowRight02Icon,
+  NoteEditIcon,
+  PencilEdit02Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 
+import { Icon } from "@/components/icon"
 import { AnswerView } from "@/components/interview/answer-view"
 import { ReferralButton } from "@/components/interview/referral-button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -48,7 +54,7 @@ export function DebriefSummary({
     <CardFrame>
       <CardFrameHeader>
         <CardFrameTitle className="flex items-center gap-2">
-          <NotebookPen className="size-4" />
+          <Icon icon={NoteEditIcon} className="size-4" />
           Débrief
         </CardFrameTitle>
         <CardFrameDescription>Synthèse à chaud et labels</CardFrameDescription>
@@ -58,7 +64,7 @@ export function DebriefSummary({
             variant="outline"
             render={<Link href={`/interviews/${interviewId}/debrief`} />}
           >
-            <Pencil />
+            <Icon icon={PencilEdit02Icon} />
             Modifier
           </Button>
         </CardFrameAction>
@@ -128,7 +134,7 @@ export function ReferralsCard({
     <CardFrame>
       <CardFrameHeader>
         <CardFrameTitle className="flex items-center gap-2">
-          <Users className="size-4" />
+          <Icon icon={UserGroupIcon} className="size-4" />
           Confrères recommandés
         </CardFrameTitle>
         <CardFrameDescription>
@@ -168,7 +174,7 @@ export function ReferralsCard({
                       render={<Link href={`/prospects/${match.id}`} />}
                     >
                       Voir la fiche
-                      <ArrowRight />
+                      <Icon icon={ArrowRight02Icon} />
                     </Button>
                   ) : name ? (
                     <ReferralButton interviewId={interviewId} index={index} />

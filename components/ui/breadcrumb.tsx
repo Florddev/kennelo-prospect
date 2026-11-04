@@ -2,8 +2,9 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { ChevronRight, MoreHorizontal } from "lucide-react";
+import { ArrowRight01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import type * as React from "react";
+import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
 export function Breadcrumb({
@@ -85,7 +86,7 @@ export function BreadcrumbSeparator({
       role="presentation"
       {...props}
     >
-      {children ?? <ChevronRight />}
+      {children ?? <Icon icon={ArrowRight01Icon} />}
     </li>
   );
 }
@@ -102,7 +103,7 @@ export function BreadcrumbEllipsis({
       role="presentation"
       {...props}
     >
-      <MoreHorizontal className="size-4" />
+      <Icon icon={MoreHorizontalIcon} className="size-4" />
       <span className="sr-only">More</span>
     </span>
   );

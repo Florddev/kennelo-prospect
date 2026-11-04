@@ -1,9 +1,17 @@
 "use client"
 
-import { Pause, Play, Plus, Quote, RotateCcw, X } from "lucide-react"
+import {
+  Add01Icon,
+  Cancel01Icon,
+  PauseIcon,
+  PlayIcon,
+  QuoteDownIcon,
+  RotateLeft01Icon,
+} from "@hugeicons/core-free-icons"
 import { useEffect, useState } from "react"
 
 import { DatePicker } from "@/components/date-picker"
+import { Icon } from "@/components/icon"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { CheckboxGroup } from "@/components/ui/checkbox-group"
@@ -16,7 +24,13 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group"
 import { Label } from "@/components/ui/label"
-import { NumberField, NumberFieldInput } from "@/components/ui/number-field"
+import {
+  NumberField,
+  NumberFieldDecrement,
+  NumberFieldGroup,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from "@/components/ui/number-field"
 import {
   Radio,
   RadioGroup,
@@ -27,6 +41,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/components/ui/segmented-control"
+import { Slider } from "@/components/ui/slider"
 import {
   Table,
   TableBody,
@@ -60,7 +75,7 @@ type Props = {
 
 // Carte sélectionnable (particles radio-group-4 / checkbox-4)
 const choiceCard =
-  "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-background px-3.5 py-2.5 text-sm transition-colors hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50"
+  "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-background px-3.5 py-2.5 text-sm transition-[background-color,border-color,box-shadow] select-none hover:bg-accent/50 has-data-checked:border-primary has-data-checked:bg-accent/50 has-data-checked:font-medium has-data-checked:shadow-xs/5"
 
 export function FieldInput({
   field,
@@ -119,36 +134,55 @@ export function FieldInput({
             onChange={(e) => set(e.currentTarget.value)}
           />
           <InputGroupAddon align="block-start">
-            <Quote className="text-amber-500" />
+            <Icon icon={QuoteDownIcon} className="text-amber-500" />
             <InputGroupText>Mot pour mot</InputGroupText>
           </InputGroupAddon>
         </InputGroup>
       )
-    case "number":
+    case "number": {
+      const percent = field.unit === "%"
+      const number = typeof value === "number" ? value : null
       return (
-        <InputGroup className="w-56">
-          <NumberField
-            locale="fr-FR"
-            min={field.min}
-            max={field.max}
-            step={field.step}
-            format={{ maximumFractionDigits: 2, useGrouping: false }}
-            value={typeof value === "number" ? value : null}
-            onValueChange={(next) => set(next ?? null)}
-          >
-            <NumberFieldInput
-              id={inputId}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="flex items-center gap-2.5">
+            <NumberField
+              locale="fr-FR"
+              size="lg"
+              className="w-44"
+              min={field.min ?? (percent ? 0 : undefined)}
+              max={field.max ?? (percent ? 100 : undefined)}
+              step={field.step}
+              format={{ maximumFractionDigits: 2, useGrouping: false }}
+              value={number}
+              onValueChange={(next) => set(next ?? null)}
+            >
+              <NumberFieldGroup>
+                <NumberFieldDecrement aria-label="Diminuer" />
+                <NumberFieldInput id={inputId} aria-labelledby={labelledBy} />
+                <NumberFieldIncrement aria-label="Augmenter" />
+              </NumberFieldGroup>
+            </NumberField>
+            {field.unit && (
+              <span className="text-sm text-muted-foreground">
+                {field.unit}
+              </span>
+            )}
+          </div>
+          {/* Curseur pour les pourcentages : plus rapide au doigt */}
+          {percent && (
+            <Slider
               aria-labelledby={labelledBy}
-              className="text-left"
+              className="max-w-72 min-w-40 flex-1"
+              step={5}
+              value={number ?? 0}
+              onValueChange={(next) =>
+                set(Array.isArray(next) ? next[0] : next)
+              }
             />
-          </NumberField>
-          {field.unit && (
-            <InputGroupAddon align="inline-end">
-              <InputGroupText>{field.unit}</InputGroupText>
-            </InputGroupAddon>
           )}
-        </InputGroup>
+        </div>
       )
+    }
     case "date":
       return (
         <DatePicker
@@ -176,10 +210,14 @@ export function FieldInput({
 }
 
 function OptionContent({ option }: { option: Option }) {
-  const Icon = option.icon ? gridIcons[option.icon] : null
+  const icon = option.icon ? gridIcons[option.icon] : null
   return (
     <>
-      {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}
+      {icon && (
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+          <Icon icon={icon} className="size-4" />
+        </span>
+      )}
       <span className="leading-snug">{option.label}</span>
     </>
   )
@@ -244,7 +282,16 @@ function ChoiceField({
         onValueChange={(v) => onChange(field.id, (v as string) || null)}
       >
         {field.options.map((o) => (
-          <Label key={o.value} className={choiceCard}>
+          <Label
+            key={o.value}
+            className={choiceCard}
+            // Toucher l'option déjà choisie la désélectionne
+            onClick={(event) => {
+              if (selected[0] !== o.value) return
+              event.preventDefault()
+              onChange(field.id, null)
+            }}
+          >
             <Radio value={o.value} />
             <OptionContent option={o} />
           </Label>
@@ -272,17 +319,6 @@ function ChoiceField({
   return (
     <div className="flex flex-col gap-3">
       {control}
-      {field.kind === "single" && selected.length > 0 && !compact && (
-        <Button
-          variant="ghost"
-          size="xs"
-          className="self-start text-muted-foreground"
-          onClick={() => onChange(field.id, null)}
-        >
-          <X />
-          Effacer
-        </Button>
-      )}
       {field.options
         .filter((o) => o.detail && selected.includes(o.value))
         .map((o) => {
@@ -345,7 +381,7 @@ function StopwatchInput({
             setStartedAt(null)
           }}
         >
-          <Pause />
+          <Icon icon={PauseIcon} />
           Arrêter
         </Button>
       ) : (
@@ -358,7 +394,7 @@ function StopwatchInput({
             setStartedAt(t)
           }}
         >
-          <Play />
+          <Icon icon={PlayIcon} />
           {value ? "Relancer" : "Démarrer"}
         </Button>
       )}
@@ -369,7 +405,7 @@ function StopwatchInput({
           aria-label="Remettre à zéro"
           onClick={() => onChange(null)}
         >
-          <RotateCcw />
+          <Icon icon={RotateLeft01Icon} />
         </Button>
       )}
     </div>
@@ -445,7 +481,7 @@ function TableInput({
                       onChange(visibleRows.filter((_, i) => i !== index))
                     }
                   >
-                    <X />
+                    <Icon icon={Cancel01Icon} />
                   </Button>
                 </TableCell>
               </TableRow>
@@ -478,7 +514,7 @@ function TableInput({
         className="self-start"
         onClick={() => onChange([...visibleRows, emptyRow()])}
       >
-        <Plus />
+        <Icon icon={Add01Icon} />
         Ajouter une ligne
       </Button>
     </div>

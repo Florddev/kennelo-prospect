@@ -1,8 +1,9 @@
 "use client";
 
 import { Dialog as CommandDialogPrimitive } from "@base-ui/react/dialog";
-import { SearchIcon } from "lucide-react";
+import { Search01Icon } from "@hugeicons/core-free-icons";
 import type * as React from "react";
+import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 import {
   Autocomplete,
@@ -126,7 +127,7 @@ export function CommandInput({
         )}
         placeholder={placeholder}
         size="lg"
-        startAddon={<SearchIcon />}
+        startAddon={<Icon icon={Search01Icon} />}
         {...props}
       />
     </div>

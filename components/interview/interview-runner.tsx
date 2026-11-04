@@ -1,14 +1,14 @@
 "use client"
 
 import {
-  ArrowLeft,
-  ArrowRight,
-  CircleAlert,
-  CircleCheck,
-  LoaderCircle,
-  Monitor,
-  X,
-} from "lucide-react"
+  AlertCircleIcon,
+  ArrowLeft02Icon,
+  ArrowRight02Icon,
+  Cancel01Icon,
+  CheckmarkCircle02Icon,
+  ComputerIcon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import {
   useCallback,
@@ -20,6 +20,7 @@ import {
 } from "react"
 
 import { ClientPreview } from "@/components/grid/client-preview"
+import { Icon } from "@/components/icon"
 import { EndStep, IntroStep } from "@/components/interview/boundary-steps"
 import { ElapsedTimer } from "@/components/interview/elapsed-timer"
 import { QuestionStep } from "@/components/interview/question-step"
@@ -200,6 +201,7 @@ export function InterviewRunner({ interview, prospect }: Props) {
 
   const included = steps.filter((s) => isStepIncluded(s, rushMode))
   const position = Math.max(included.indexOf(step), 0)
+  const nextStep = steps[findNextStep(steps, current, 1, rushMode)]
 
   return (
     <div className="flex h-svh flex-col bg-muted/32">
@@ -215,7 +217,7 @@ export function InterviewRunner({ interview, prospect }: Props) {
               />
             }
           >
-            <X />
+            <Icon icon={Cancel01Icon} />
           </TooltipTrigger>
           <TooltipPopup>Quitter (les réponses sont enregistrées)</TooltipPopup>
         </Tooltip>
@@ -231,10 +233,19 @@ export function InterviewRunner({ interview, prospect }: Props) {
         </div>
         <div className="ms-auto flex items-center gap-2 md:gap-4">
           <SaveIndicator status={autosave.status} />
-          <Label className="hidden items-center gap-2 text-sm font-normal sm:flex">
-            <Switch checked={rushMode} onCheckedChange={setRushMode} />
-            Mode pressé
-          </Label>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Label className="hidden items-center gap-2 text-sm font-normal sm:flex" />
+              }
+            >
+              <Switch checked={rushMode} onCheckedChange={setRushMode} />
+              Mode pressé
+            </TooltipTrigger>
+            <TooltipPopup>
+              Ne garde que les questions essentielles et les parties clés
+            </TooltipPopup>
+          </Tooltip>
           <ElapsedTimer
             startedAt={startedAt}
             plannedMinutes={
@@ -285,6 +296,7 @@ export function InterviewRunner({ interview, prospect }: Props) {
                 onChange={(key, value) =>
                   updateAnswer(step.question.id, key, value)
                 }
+                onNext={goNext}
               />
             )}
             {step.kind === "end" && (
@@ -303,7 +315,7 @@ export function InterviewRunner({ interview, prospect }: Props) {
             <footer className="sticky bottom-0 border-t bg-background/90 backdrop-blur-md">
               <div className="mx-auto flex w-full max-w-3xl items-center gap-4 px-4 py-3 md:px-10">
                 <Button variant="outline" size="lg" onClick={goPrevious}>
-                  <ArrowLeft />
+                  <Icon icon={ArrowLeft02Icon} />
                   <span className="hidden sm:inline">Précédent</span>
                 </Button>
                 <Progress
@@ -326,8 +338,15 @@ export function InterviewRunner({ interview, prospect }: Props) {
                   </ProgressTrack>
                 </Progress>
                 <Button size="lg" onClick={goNext}>
-                  <span className="hidden sm:inline">Suivant</span>
-                  <ArrowRight />
+                  <span className="hidden sm:inline">
+                    {nextStep?.kind === "end" ? "Clôture" : "Suivant"}
+                  </span>
+                  {nextStep?.kind === "question" && (
+                    <span className="hidden font-mono text-xs opacity-64 sm:inline">
+                      {nextStep.question.id}
+                    </span>
+                  )}
+                  <Icon icon={ArrowRight02Icon} />
                 </Button>
               </div>
             </footer>
@@ -336,7 +355,10 @@ export function InterviewRunner({ interview, prospect }: Props) {
 
         <aside className="hidden w-80 shrink-0 flex-col gap-3 border-s bg-background p-4 xl:flex">
           <div className="flex items-center gap-2">
-            <Monitor className="size-4 text-muted-foreground" />
+            <Icon
+              icon={ComputerIcon}
+              className="size-4 text-muted-foreground"
+            />
             <span className="text-sm font-medium">Écran prospect</span>
             <Badge
               variant={linked ? "success" : "outline"}
@@ -383,12 +405,12 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
     saving: "Enregistrement…",
     error: "Erreur, nouvel essai…",
   }[status]
-  const Icon =
+  const icon =
     status === "error"
-      ? CircleAlert
+      ? AlertCircleIcon
       : status === "saved"
-        ? CircleCheck
-        : LoaderCircle
+        ? CheckmarkCircle02Icon
+        : Loading03Icon
 
   return (
     <span
@@ -398,7 +420,10 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
         status === "error" && "text-destructive-foreground"
       )}
     >
-      <Icon className={cn("size-3.5", status === "saving" && "animate-spin")} />
+      <Icon
+        icon={icon}
+        className={cn("size-3.5", status === "saving" && "animate-spin")}
+      />
       <span className="hidden md:inline">{label}</span>
     </span>
   )

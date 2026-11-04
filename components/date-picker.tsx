@@ -1,9 +1,10 @@
 "use client"
 
 import { fr } from "@daypicker/react/locale"
-import { CalendarIcon, X } from "lucide-react"
+import { Calendar03Icon, Cancel01Icon } from "@hugeicons/core-free-icons"
 import { useState } from "react"
 
+import { Icon } from "@/components/icon"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Group } from "@/components/ui/group"
@@ -68,7 +69,7 @@ export function DatePicker({
             />
           }
         >
-          <CalendarIcon aria-hidden="true" />
+          <Icon icon={Calendar03Icon} aria-hidden="true" />
           {date ? display.format(date) : placeholder}
         </PopoverTrigger>
         <PopoverPopup>
@@ -91,7 +92,7 @@ export function DatePicker({
           aria-label="Effacer la date"
           onClick={() => set(null)}
         >
-          <X />
+          <Icon icon={Cancel01Icon} />
         </Button>
       )}
       {name && <input type="hidden" name={name} value={current ?? ""} />}

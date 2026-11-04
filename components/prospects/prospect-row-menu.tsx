@@ -1,9 +1,16 @@
 "use client"
 
-import { ClipboardList, Ellipsis, Mail, Phone, UserRound } from "lucide-react"
+import {
+  Call02Icon,
+  CheckListIcon,
+  Mail01Icon,
+  MoreHorizontalIcon,
+  UserIcon,
+} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import { useTransition } from "react"
 
+import { Icon } from "@/components/icon"
 import { Button } from "@/components/ui/button"
 import {
   Menu,
@@ -39,11 +46,11 @@ export function ProspectRowMenu({
           />
         }
       >
-        <Ellipsis />
+        <Icon icon={MoreHorizontalIcon} />
       </MenuTrigger>
       <MenuPopup align="end">
         <MenuItem render={<Link href={`/prospects/${prospect.id}`} />}>
-          <UserRound />
+          <Icon icon={UserIcon} />
           Ouvrir la fiche
         </MenuItem>
         <MenuItem
@@ -53,7 +60,7 @@ export function ProspectRowMenu({
             })
           }
         >
-          <ClipboardList />
+          <Icon icon={CheckListIcon} />
           Lancer un entretien
         </MenuItem>
         {(prospect.phone || prospect.email) && <MenuSeparator />}
@@ -61,13 +68,13 @@ export function ProspectRowMenu({
           <MenuItem
             render={<a href={`tel:${prospect.phone.replace(/\s/g, "")}`} />}
           >
-            <Phone />
+            <Icon icon={Call02Icon} />
             Appeler
           </MenuItem>
         )}
         {prospect.email && (
           <MenuItem render={<a href={`mailto:${prospect.email}`} />}>
-            <Mail />
+            <Icon icon={Mail01Icon} />
             Envoyer un e-mail
           </MenuItem>
         )}

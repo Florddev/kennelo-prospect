@@ -1,8 +1,9 @@
 "use client"
 
-import { UserPlus } from "lucide-react"
+import { UserAdd01Icon } from "@hugeicons/core-free-icons"
 import { useTransition } from "react"
 
+import { Icon } from "@/components/icon"
 import { Button } from "@/components/ui/button"
 import { toastManager } from "@/components/ui/toast"
 import { createReferralProspect } from "@/lib/interviews/actions"
@@ -32,7 +33,7 @@ export function ReferralButton({
         })
       }
     >
-      <UserPlus />
+      <Icon icon={UserAdd01Icon} />
       Créer le prospect
     </Button>
   )

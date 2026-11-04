@@ -1,7 +1,13 @@
 "use client"
 
-import { CircleCheck, Flag, House, Star } from "lucide-react"
+import {
+  CheckmarkCircle02Icon,
+  Flag02Icon,
+  Home01Icon,
+  StarIcon,
+} from "@hugeicons/core-free-icons"
 
+import { Icon } from "@/components/icon"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import type { Grid } from "@/lib/grid"
 import { gridIcons } from "@/lib/grid/icons"
@@ -39,12 +45,12 @@ export function StepNav({
         className="flex flex-col gap-0.5 p-3"
       >
         <NavButton active={current === 0} onClick={() => onSelect(0)}>
-          <House className="size-4 text-muted-foreground" />
+          <Icon icon={Home01Icon} className="size-4 text-muted-foreground" />
           <span>Accueil</span>
         </NavButton>
 
         {grid.sections.map((section) => {
-          const SectionIcon = gridIcons[section.icon]
+          const sectionIcon = gridIcons[section.icon]
           const withFields = section.questions.filter((q) => q.fields.length)
           const done = withFields.filter((q) =>
             isQuestionAnswered(q, answers[q.id])
@@ -52,7 +58,7 @@ export function StepNav({
           return (
             <div key={section.id} className="flex flex-col gap-0.5">
               <div className="flex items-center gap-2 px-2 pt-5 pb-1.5 text-xs font-medium text-muted-foreground">
-                <SectionIcon className="size-3.5 shrink-0" />
+                <Icon icon={sectionIcon} className="size-3.5 shrink-0" />
                 <span className="truncate">
                   {section.number}. {section.title}
                 </span>
@@ -72,7 +78,10 @@ export function StepNav({
                     onClick={() => onSelect(index)}
                   >
                     {answered ? (
-                      <CircleCheck className="size-4 shrink-0 text-emerald-500" />
+                      <Icon
+                        icon={CheckmarkCircle02Icon}
+                        className="size-4 shrink-0 text-emerald-500"
+                      />
                     ) : (
                       <span className="flex size-4 shrink-0 items-center justify-center">
                         <span className="size-2 rounded-full border border-muted-foreground/48" />
@@ -85,7 +94,10 @@ export function StepNav({
                       {q.client.kind === "figure" ? q.prompt : q.client.text}
                     </span>
                     {q.essential && (
-                      <Star className="ms-auto size-3 shrink-0 fill-amber-400 text-amber-500" />
+                      <Icon
+                        icon={StarIcon}
+                        className="ms-auto size-3 shrink-0 fill-amber-400 text-amber-500"
+                      />
                     )}
                   </NavButton>
                 )
@@ -99,7 +111,7 @@ export function StepNav({
             active={current === steps.length - 1}
             onClick={() => onSelect(steps.length - 1)}
           >
-            <Flag className="size-4 text-muted-foreground" />
+            <Icon icon={Flag02Icon} className="size-4 text-muted-foreground" />
             <span>Clôture</span>
           </NavButton>
         </div>

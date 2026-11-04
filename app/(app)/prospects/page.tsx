@@ -1,7 +1,12 @@
-import { Plus, SearchX, Users } from "lucide-react"
+import {
+  Add01Icon,
+  SearchRemoveIcon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons"
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { Icon } from "@/components/icon"
 import { PageHeader, PageTitle } from "@/components/page-header"
 import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
 import { ProspectRowMenu } from "@/components/prospects/prospect-row-menu"
@@ -55,7 +60,7 @@ export default async function ProspectsPage({
 
   const newProspect = (variant: "default" | "outline" = "default") => (
     <ProspectFormDialog render={<Button variant={variant} />}>
-      <Plus />
+      <Icon icon={Add01Icon} />
       Nouveau prospect
     </ProspectFormDialog>
   )
@@ -76,7 +81,7 @@ export default async function ProspectsPage({
           <Empty className="rounded-2xl border border-dashed py-20">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <Users />
+                <Icon icon={UserGroupIcon} />
               </EmptyMedia>
               <EmptyTitle>Aucun prospect</EmptyTitle>
               <EmptyDescription>
@@ -102,7 +107,7 @@ export default async function ProspectsPage({
               <Empty className="rounded-2xl border border-dashed py-16">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
-                    <SearchX />
+                    <Icon icon={SearchRemoveIcon} />
                   </EmptyMedia>
                   <EmptyTitle>Aucun résultat</EmptyTitle>
                   <EmptyDescription>

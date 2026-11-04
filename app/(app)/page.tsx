@@ -1,14 +1,16 @@
 import {
-  ArrowRight,
-  CalendarClock,
-  ClipboardList,
-  Handshake,
-  Plus,
-  Users,
-} from "lucide-react"
+  Add01Icon,
+  Agreement02Icon,
+  ArrowRight02Icon,
+  CalendarCheckIn01Icon,
+  CheckListIcon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons"
+import type { IconSvgElement } from "@hugeicons/react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { Icon } from "@/components/icon"
 import { PageHeader, PageTitle } from "@/components/page-header"
 import { TaskItem } from "@/components/prospects/activity-item"
 import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
@@ -70,7 +72,7 @@ export default async function DashboardPage() {
 
   const newProspect = (
     <ProspectFormDialog render={<Button />}>
-      <Plus />
+      <Icon icon={Add01Icon} />
       Nouveau prospect
     </ProspectFormDialog>
   )
@@ -90,7 +92,7 @@ export default async function DashboardPage() {
           <Empty className="rounded-2xl border border-dashed py-20">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <Users />
+                <Icon icon={UserGroupIcon} />
               </EmptyMedia>
               <EmptyTitle>Commencez par un premier prospect</EmptyTitle>
               <EmptyDescription>
@@ -104,18 +106,18 @@ export default async function DashboardPage() {
           <>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <Kpi
-                icon={Users}
+                icon={UserGroupIcon}
                 label="Prospects"
                 value={total}
                 href="/prospects"
               />
               <Kpi
-                icon={ClipboardList}
+                icon={CheckListIcon}
                 label="Entretiens menés"
                 value={conducted.length}
               />
               <Kpi
-                icon={Handshake}
+                icon={Agreement02Icon}
                 label="Engagement moyen"
                 value={
                   stats.engagement == null
@@ -124,7 +126,7 @@ export default async function DashboardPage() {
                 }
               />
               <Kpi
-                icon={CalendarClock}
+                icon={CalendarCheckIn01Icon}
                 label="Actions en retard"
                 value={overdue}
                 href="/actions"
@@ -223,7 +225,7 @@ export default async function DashboardPage() {
                       render={<Link href="/actions" />}
                     >
                       Tout voir
-                      <ArrowRight />
+                      <Icon icon={ArrowRight02Icon} />
                     </Button>
                   </CardFrameAction>
                 </CardFrameHeader>
@@ -309,13 +311,13 @@ export default async function DashboardPage() {
 }
 
 function Kpi({
-  icon: Icon,
+  icon,
   label,
   value,
   href,
   tone,
 }: {
-  icon: React.ComponentType<{ className?: string }>
+  icon: IconSvgElement
   label: string
   value: React.ReactNode
   href?: string
@@ -324,7 +326,7 @@ function Kpi({
   const content = (
     <CardPanel className="flex flex-col gap-2">
       <span className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Icon className="size-4" />
+        <Icon icon={icon} className="size-4" />
         {label}
       </span>
       <span
