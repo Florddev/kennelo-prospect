@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Group } from "@/components/ui/group"
 import { Popover, PopoverPopup, PopoverTrigger } from "@/components/ui/popover"
+import { toDateInput } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const display = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" })
@@ -18,10 +19,6 @@ function parse(value: string | null | undefined) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined
   const [y, m, d] = value.split("-").map(Number)
   return new Date(y, m - 1, d)
-}
-function serialize(date: Date) {
-  const pad = (n: number) => String(n).padStart(2, "0")
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
 type Props = {
@@ -79,7 +76,7 @@ export function DatePicker({
             defaultMonth={date}
             selected={date}
             onSelect={(d: Date | undefined) => {
-              set(d ? serialize(d) : null)
+              set(d ? toDateInput(d) : null)
               setOpen(false)
             }}
           />

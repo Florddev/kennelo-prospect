@@ -48,7 +48,7 @@ import { createInterview } from "@/lib/interviews/actions"
 import { deleteProspect } from "@/lib/prospects/actions"
 import {
   INTERVIEW_STATUS_META,
-  SEGMENT_LABELS,
+  formatSegments,
   SOURCE_LABELS,
 } from "@/lib/prospects/constants"
 import { getProspect, getProspectSummary } from "@/lib/prospects/queries"
@@ -107,12 +107,9 @@ export default async function ProspectPage({ params }: Props) {
           }
           title={prospect.establishment}
           description={
-            [
-              prospect.segment && SEGMENT_LABELS[prospect.segment],
-              prospect.city,
-            ]
+            [formatSegments(prospect.segments), prospect.city]
               .filter(Boolean)
-              .join(" · ") || "Segment et ville à compléter"
+              .join(" · ") || "Segments et ville à compléter"
           }
         >
           <StatusSelect prospectId={prospect.id} status={prospect.status} />
@@ -166,7 +163,8 @@ export default async function ProspectPage({ params }: Props) {
                 <CardFrameHeader>
                   <CardFrameTitle>Nouvelle entrée</CardFrameTitle>
                   <CardFrameDescription>
-                    Notez un échange, ou planifiez une action avec une échéance.
+                    Notez un échange ou une remarque, planifiez un rendez-vous
+                    ou une action.
                   </CardFrameDescription>
                 </CardFrameHeader>
                 <Card>
@@ -407,12 +405,8 @@ export default async function ProspectPage({ params }: Props) {
               <Card>
                 <CardPanel>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
-                    <dt className="text-muted-foreground">Segment</dt>
-                    <dd>
-                      {prospect.segment
-                        ? SEGMENT_LABELS[prospect.segment]
-                        : "—"}
-                    </dd>
+                    <dt className="text-muted-foreground">Segments</dt>
+                    <dd>{formatSegments(prospect.segments) || "—"}</dd>
                     <dt className="text-muted-foreground">Source</dt>
                     <dd>
                       {prospect.source ? SOURCE_LABELS[prospect.source] : "—"}

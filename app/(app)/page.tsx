@@ -141,6 +141,16 @@ export default async function DashboardPage() {
                   <CardFrameDescription>
                     Répartition des prospects par étape
                   </CardFrameDescription>
+                  <CardFrameAction>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      render={<Link href="/pipeline" />}
+                    >
+                      Ouvrir le tableau
+                      <Icon icon={ArrowRight02Icon} />
+                    </Button>
+                  </CardFrameAction>
                 </CardFrameHeader>
                 <Card>
                   <CardPanel className="flex flex-col gap-1">

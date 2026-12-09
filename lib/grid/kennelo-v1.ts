@@ -1,3 +1,5 @@
+import { PROSPECT_SEGMENTS, SEGMENT_LABELS } from "@/lib/prospects/constants"
+
 import type { Grid, Option, Tile } from "./types"
 
 const YES_NO: Option[] = [
@@ -1218,15 +1220,13 @@ export const kenneloGridV1: Grid = {
     signals: [
       {
         id: "segment",
-        label: "Segment",
-        kind: "single",
-        prefill: { kind: "prospect", field: "segment" },
-        options: [
-          { value: "pension", label: "Pension pure" },
-          { value: "breeder_pension", label: "Éleveur + pension" },
-          { value: "groomer_pension", label: "Toiletteur + pension" },
-          { value: "pet_sitter", label: "Pet-sitter" },
-        ],
+        label: "Segments",
+        kind: "multi",
+        prefill: { kind: "prospect", field: "segments" },
+        options: PROSPECT_SEGMENTS.map((value) => ({
+          value,
+          label: SEGMENT_LABELS[value],
+        })),
       },
       {
         id: "currentTool",

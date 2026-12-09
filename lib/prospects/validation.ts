@@ -1,10 +1,13 @@
 import { z } from "zod"
 
 import {
+  ACTIVITY_OUTCOMES,
   ACTIVITY_TYPES,
   PROSPECT_SEGMENTS,
   PROSPECT_SOURCES,
   PROSPECT_STATUSES,
+  TYPE_OUTCOMES,
+  type ActivityType,
 } from "./constants"
 
 const optionalText = (max = 200) =>
@@ -41,33 +44,65 @@ export const prospectSchema = z.object({
   postalCode: optionalText(10),
   city: optionalText(100),
   source: optionalEnum(PROSPECT_SOURCES),
-  segment: optionalEnum(PROSPECT_SEGMENTS),
+  segments: z.array(z.enum(PROSPECT_SEGMENTS)),
   status: z.enum(PROSPECT_STATUSES),
   notes: optionalText(5000),
 })
 
 export type ProspectInput = z.infer<typeof prospectSchema>
 
-export const activitySchema = z.object({
-  type: z.enum(ACTIVITY_TYPES),
-  content: z
-    .string()
-    .trim()
-    .min(1, "Décrivez l'action")
-    .max(2000, "2000 caractères maximum"),
-  dueAt: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Date invalide")
-    .transform((v) => (v ? new Date(`${v}T09:00:00`) : null)),
-})
+/** Texte obligatoire pour ces types, avec le message affiché s'il manque */
+const CONTENT_REQUIRED: Partial<Record<ActivityType, string>> = {
+  note: "Écrivez la note",
+  visit: "Résumez la visite",
+  task: "Décrivez l'action",
+}
 
-/** Lit les clés du schéma dans un FormData (champ absent → chaîne vide) */
+const pattern = (regex: RegExp, message: string) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => v === "" || regex.test(v), message)
+
+export const activitySchema = z
+  .object({
+    type: z.enum(ACTIVITY_TYPES),
+    outcome: optionalEnum(ACTIVITY_OUTCOMES),
+    content: z.string().trim().max(2000, "2000 caractères maximum"),
+    // « AAAA-MM-JJ » : date du rendez-vous ou échéance de l'action
+    dueAt: pattern(/^\d{4}-\d{2}-\d{2}$/, "Date invalide"),
+    // « HH:MM » : heure du rendez-vous
+    dueTime: pattern(/^\d{2}:\d{2}$/, "Heure invalide"),
+    // Relance après un échange, en jours
+    followUp: z.union([z.literal(""), z.enum(["1", "3", "7", "14"])]),
+  })
+  .superRefine((v, ctx) => {
+    const missing = CONTENT_REQUIRED[v.type]
+    if (missing && !v.content)
+      ctx.addIssue({ code: "custom", path: ["content"], message: missing })
+    if (v.type === "meeting" && !v.dueAt)
+      ctx.addIssue({
+        code: "custom",
+        path: ["dueAt"],
+        message: "Choisissez la date",
+      })
+    const outcomes = TYPE_OUTCOMES[v.type]
+    if (outcomes && !(v.outcome && outcomes.includes(v.outcome)))
+      ctx.addIssue({
+        code: "custom",
+        path: ["outcome"],
+        message: "Choisissez le résultat",
+      })
+  })
+
+/** Lit les clés du schéma dans un FormData (champ absent → chaîne ou liste vide) */
 export function readForm<S extends z.ZodObject>(schema: S, formData: FormData) {
   const raw = Object.fromEntries(
-    Object.keys(schema.shape).map((key) => [
+    Object.entries(schema.shape).map(([key, field]) => [
       key,
-      String(formData.get(key) ?? ""),
+      field instanceof z.ZodArray
+        ? formData.getAll(key)
+        : String(formData.get(key) ?? ""),
     ])
   )
   return schema.safeParse(raw)

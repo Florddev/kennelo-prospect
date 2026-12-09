@@ -11,26 +11,36 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Activity } from "@/lib/db/schema"
-import { formatDateTime, formatDue, isOverdue } from "@/lib/format"
+import {
+  formatDateTime,
+  formatDue,
+  formatTime,
+  isOverdue,
+  isToday,
+} from "@/lib/format"
 import { deleteActivity, toggleActivityDone } from "@/lib/prospects/actions"
-import { ACTIVITY_LABELS } from "@/lib/prospects/constants"
+import { ACTIVITY_LABELS, OUTCOME_LABELS } from "@/lib/prospects/constants"
 import { cn } from "@/lib/utils"
 
-function DueBadge({ date }: { date: Date }) {
-  const label = formatDue(date)
+/** Échéance ; `withTime` ajoute l'heure d'un rendez-vous */
+export function DueBadge({
+  date,
+  withTime = false,
+}: {
+  date: Date
+  withTime?: boolean
+}) {
+  const time = withTime ? formatTime(date) : ""
   return (
     <Badge
       variant={
-        isOverdue(date)
-          ? "error"
-          : label === "Aujourd'hui"
-            ? "warning"
-            : "outline"
+        isOverdue(date) ? "error" : isToday(date) ? "warning" : "outline"
       }
       size="sm"
       className="shrink-0"
     >
-      {label}
+      {formatDue(date)}
+      {time && ` · ${time}`}
     </Badge>
   )
 }
@@ -73,7 +83,12 @@ export function TaskItem({
           </Link>
         )}
       </div>
-      {activity.dueAt && <DueBadge date={activity.dueAt} />}
+      {activity.dueAt && (
+        <DueBadge
+          date={activity.dueAt}
+          withTime={activity.type === "meeting"}
+        />
+      )}
       <DeleteActivityButton id={activity.id} />
     </li>
   )
@@ -104,19 +119,22 @@ export function TimelineItem({ activity }: { activity: Activity }) {
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           <span className="font-medium text-foreground">
             {isStatusChange ? "Statut" : ACTIVITY_LABELS[activity.type]}
+            {activity.outcome && ` · ${OUTCOME_LABELS[activity.outcome]}`}
           </span>
           {formatDateTime(date)}
         </p>
-        <p
-          className={cn(
-            "text-sm whitespace-pre-wrap",
-            isStatusChange && "text-muted-foreground"
-          )}
-        >
-          {isStatusChange
-            ? activity.content.replace("Statut : ", "")
-            : activity.content}
-        </p>
+        {activity.content && (
+          <p
+            className={cn(
+              "text-sm whitespace-pre-wrap",
+              isStatusChange && "text-muted-foreground"
+            )}
+          >
+            {isStatusChange
+              ? activity.content.replace("Statut : ", "")
+              : activity.content}
+          </p>
+        )}
       </div>
       <DeleteActivityButton id={activity.id} />
     </li>

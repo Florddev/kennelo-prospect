@@ -28,20 +28,32 @@ export const STATUS_META: Record<
 
 export const PROSPECT_SEGMENTS = [
   "pension",
-  "breeder_pension",
-  "groomer_pension",
+  "daycare",
+  "breeder",
+  "groomer",
+  "trainer",
   "pet_sitter",
+  "shelter",
   "other",
 ] as const
 export type ProspectSegment = (typeof PROSPECT_SEGMENTS)[number]
 
 export const SEGMENT_LABELS: Record<ProspectSegment, string> = {
-  pension: "Pension pure",
-  breeder_pension: "Éleveur + pension",
-  groomer_pension: "Toiletteur + pension",
-  pet_sitter: "Pet-sitter",
+  pension: "Pension",
+  daycare: "Garderie",
+  breeder: "Élevage",
+  groomer: "Toilettage",
+  trainer: "Éducation canine",
+  pet_sitter: "Pet-sitting",
+  shelter: "Refuge",
   other: "Autre",
 }
+
+/** « Pension, Élevage », toujours dans l'ordre de la liste */
+export const formatSegments = (segments: readonly ProspectSegment[]) =>
+  PROSPECT_SEGMENTS.filter((s) => segments.includes(s))
+    .map((s) => SEGMENT_LABELS[s])
+    .join(", ")
 
 export const PROSPECT_SOURCES = [
   "referral",
@@ -81,6 +93,54 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   meeting: "Rendez-vous",
   visit: "Visite",
   task: "À faire",
+}
+
+/** Résultat d'un appel, ou sens d'un e-mail */
+export const ACTIVITY_OUTCOMES = [
+  "reached",
+  "no_answer",
+  "voicemail",
+  "sent",
+  "received",
+] as const
+export type ActivityOutcome = (typeof ACTIVITY_OUTCOMES)[number]
+
+export const OUTCOME_LABELS: Record<ActivityOutcome, string> = {
+  reached: "Joint",
+  no_answer: "Pas de réponse",
+  voicemail: "Messagerie",
+  sent: "Envoyé",
+  received: "Reçu",
+}
+
+/** Résultats proposés par type ; le premier est choisi par défaut */
+export const TYPE_OUTCOMES: Partial<
+  Record<ActivityType, readonly ActivityOutcome[]>
+> = {
+  call: ["reached", "no_answer", "voicemail"],
+  email: ["sent", "received"],
+}
+
+/** Appel sans réponse : une tentative, pas un échange */
+export const isMissed = (outcome: ActivityOutcome | null | undefined) =>
+  outcome === "no_answer" || outcome === "voicemail"
+
+/** Échanges déjà faits, qui peuvent appeler une relance */
+export const EXCHANGE_TYPES: readonly ActivityType[] = [
+  "call",
+  "email",
+  "visit",
+]
+
+/** Texte de la relance créée après un échange */
+export function followUpLabel(
+  type: ActivityType,
+  outcome: ActivityOutcome | null
+) {
+  if (type === "call") return "Rappeler"
+  if (outcome === "received") return "Répondre à l'e-mail"
+  if (type === "email") return "Relancer par e-mail"
+  return "Relancer après la visite"
 }
 
 export const INTERVIEW_STATUSES = [

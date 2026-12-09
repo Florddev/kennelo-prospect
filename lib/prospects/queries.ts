@@ -6,6 +6,7 @@ import {
   eq,
   isNull,
   like,
+  notInArray,
   or,
   sql,
   type SQL,
@@ -13,6 +14,8 @@ import {
 
 import { db } from "@/lib/db"
 import { activities, prospects } from "@/lib/db/schema"
+import { getGrid } from "@/lib/grid"
+import { engagementLevel } from "@/lib/interviews/answers"
 
 import { PROSPECT_STATUSES, type ProspectStatus } from "./constants"
 
@@ -93,10 +96,53 @@ export async function getReferredProspects(prospectId: string) {
   })
 }
 
+/** Tous les prospects du tableau kanban, avec leur suivi complet */
+export async function listBoardProspects() {
+  const rows = await db.query.prospects.findMany({
+    with: {
+      activities: { orderBy: (a, { desc }) => desc(a.createdAt) },
+      interviews: {
+        columns: { id: true, status: true, gridVersion: true, answers: true },
+        orderBy: (i, { desc }) => desc(i.createdAt),
+      },
+    },
+  })
+
+  // Les réponses d'entretien restent côté serveur : seul le niveau
+  // d'engagement (partie 8 de la grille) est envoyé au tableau
+  return rows.map(({ interviews, ...prospect }) => {
+    const latest = interviews[0]
+    const rated = interviews.find((i) =>
+      Object.keys(i.answers).some((key) => key.startsWith("8."))
+    )
+    return {
+      ...prospect,
+      interview: latest ? { id: latest.id, status: latest.status } : null,
+      engagement: rated
+        ? engagementLevel(getGrid(rated.gridVersion), rated.answers)
+        : null,
+    }
+  })
+}
+
+export type BoardProspect = Awaited<
+  ReturnType<typeof listBoardProspects>
+>[number]
+
+/** Les actions d'un prospect perdu sont en pause : ni listées, ni comptées */
+const prospectNotLost = () =>
+  notInArray(
+    activities.prospectId,
+    db
+      .select({ id: prospects.id })
+      .from(prospects)
+      .where(eq(prospects.status, "lost"))
+  )
+
 /** Toutes les actions à faire, échéances les plus proches d'abord */
 export async function listPendingActions() {
   return db.query.activities.findMany({
-    where: isNull(activities.doneAt),
+    where: and(isNull(activities.doneAt), prospectNotLost()),
     orderBy: [sql`${activities.dueAt} is null`, asc(activities.dueAt)],
     with: { prospect: { columns: { id: true, establishment: true } } },
   })
@@ -114,6 +160,7 @@ export async function getSidebarCounts() {
       .where(
         and(
           isNull(activities.doneAt),
+          prospectNotLost(),
           sql`${activities.dueAt} <= ${endOfToday.getTime()}`
         )
       ),

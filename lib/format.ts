@@ -15,8 +15,34 @@ export function formatDate(date: Date) {
   return dateFormat.format(date)
 }
 
+/** « 14:30 », ou rien pour une date sans heure (minuit) */
+export function formatTime(date: Date) {
+  if (date.getHours() === 0 && date.getMinutes() === 0) return ""
+  return date.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+}
+
 export function formatDateTime(date: Date) {
   return dateTimeFormat.format(date)
+}
+
+/** « 2026-11-10 », en heure locale (sans décalage de fuseau) */
+export function toDateInput(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** Date du jour décalée de quelques jours */
+export function daysFromNow(days: number) {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return date
+}
+
+export function isToday(date: Date) {
+  return toDateInput(date) === toDateInput(new Date())
 }
 
 export function isOverdue(date: Date) {

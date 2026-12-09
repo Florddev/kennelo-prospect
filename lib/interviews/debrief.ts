@@ -11,7 +11,7 @@ export const CHECKLIST_KEY = "checklist"
 export function prefillSignals(
   grid: Grid,
   answers: Answers,
-  prospect: { segment: string | null }
+  prospect: { segments: string[] }
 ): QuestionAnswers {
   const values: QuestionAnswers = {}
 
@@ -19,11 +19,11 @@ export function prefillSignals(
     const prefill = signal.prefill
     if (!prefill) continue
 
-    let value: string | undefined
+    let found: (string | undefined)[]
     if (prefill.kind === "engagement") {
-      value = String(engagementLevel(grid, answers))
+      found = [String(engagementLevel(grid, answers))]
     } else if (prefill.kind === "prospect") {
-      value = prospect[prefill.field] ?? undefined
+      found = prospect[prefill.field]
     } else {
       const cut = prefill.from.lastIndexOf(".")
       const raw =
@@ -33,15 +33,20 @@ export function prefillSignals(
         : raw == null
           ? []
           : [String(raw)]
-      value = prefill.map
-        ? Object.entries(prefill.map).find(([source]) =>
-            sources.includes(source)
-          )?.[1]
-        : sources[0]
+      found = [
+        prefill.map
+          ? Object.entries(prefill.map).find(([source]) =>
+              sources.includes(source)
+            )?.[1]
+          : sources[0],
+      ]
     }
 
-    if (value != null && signal.options.some((o) => o.value === value)) {
-      values[signal.id] = signal.kind === "multi" ? [value] : value
+    const valid = signal.options
+      .map((o) => o.value)
+      .filter((v) => found.includes(v))
+    if (valid.length > 0) {
+      values[signal.id] = signal.kind === "multi" ? valid : valid[0]
     }
   }
 

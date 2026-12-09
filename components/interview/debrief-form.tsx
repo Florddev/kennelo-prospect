@@ -133,8 +133,8 @@ export function DebriefForm({
         <CardFrameHeader>
           <CardFrameTitle>Signaux</CardFrameTitle>
           <CardFrameDescription>
-            Une valeur par ligne, sauf les leviers. Vérifiez les valeurs
-            préremplies depuis l&apos;entretien.
+            Une valeur par ligne, sauf les segments et les leviers. Vérifiez les
+            valeurs préremplies depuis l&apos;entretien.
           </CardFrameDescription>
         </CardFrameHeader>
         <Card>
@@ -194,8 +194,8 @@ export function DebriefForm({
             <Alert variant="info">
               <Icon icon={InformationCircleIcon} />
               <AlertDescription>
-                À l&apos;enregistrement, le prospect passe en « Débriefé », son
-                segment est mis à jour et la prochaine action (D5) rejoint son
+                À l&apos;enregistrement, le prospect passe en « Débriefé », ses
+                segments sont mis à jour et la prochaine action (D5) rejoint son
                 suivi.
               </AlertDescription>
             </Alert>
