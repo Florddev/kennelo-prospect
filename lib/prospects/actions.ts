@@ -7,6 +7,17 @@ import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
 import { activities, prospects } from "@/lib/db/schema"
 
+import { daysFromNow, toDateInput } from "@/lib/format"
+
+import {
+  EXCHANGE_TYPES,
+  followUpLabel,
+  isMissed,
+  TYPE_OUTCOMES,
+  type ActivityOutcome,
+  type ActivityType,
+  type ProspectStatus,
+} from "./constants"
 import { logStatusChange } from "./history"
 import { isProspectStatus } from "./queries"
 import {
@@ -96,28 +107,77 @@ export async function deleteProspect(id: string) {
   redirect("/prospects")
 }
 
+/** Statut atteint après cette entrée ; ne fait jamais reculer le pipeline */
+function advancedStatus(
+  status: ProspectStatus,
+  type: ActivityType,
+  outcome: ActivityOutcome | null
+): ProspectStatus | null {
+  if (type === "meeting")
+    return status === "to_contact" || status === "contacted"
+      ? "scheduled"
+      : null
+  if (EXCHANGE_TYPES.includes(type) && !isMissed(outcome))
+    return status === "to_contact" ? "contacted" : null
+  return null
+}
+
+const at = (day: string, time: string) => new Date(`${day}T${time}:00`)
+
+/**
+ * Note, appel, e-mail, visite : déjà faits, avec une relance facultative.
+ * Rendez-vous et « À faire » : à venir.
+ */
 export async function addActivity(
   prospectId: string,
   formData: FormData
-): Promise<ActionResult> {
+): Promise<ActionResult & { status?: ProspectStatus }> {
   const parsed = readForm(activitySchema, formData)
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) }
+  const { type, content, dueAt, dueTime, followUp } = parsed.data
+  const outcome = TYPE_OUTCOMES[type] ? parsed.data.outcome : null
 
-  const { dueAt, ...rest } = parsed.data
-  // Avec échéance, ou de type « À faire » : action en attente.
-  // Sinon : entrée de suivi déjà réalisée.
-  const pending = dueAt != null || rest.type === "task"
+  const prospect = await db.query.prospects.findFirst({
+    where: eq(prospects.id, prospectId),
+    columns: { status: true },
+  })
+  if (!prospect) return { ok: false, message: "Prospect introuvable" }
+
+  const pending = type === "meeting" || type === "task"
   const [created] = await db
     .insert(activities)
-    .values({ ...rest, prospectId, dueAt, doneAt: pending ? null : new Date() })
+    .values({
+      prospectId,
+      type,
+      outcome,
+      content: content || (type === "meeting" ? "Rendez-vous" : ""),
+      // Sans heure, un rendez-vous est à minuit : seule sa date s'affiche
+      dueAt:
+        pending && dueAt
+          ? at(dueAt, type === "meeting" ? dueTime || "00:00" : "09:00")
+          : null,
+      doneAt: pending ? null : new Date(),
+    })
     .returning({ id: activities.id })
 
+  if (followUp && EXCHANGE_TYPES.includes(type)) {
+    await db.insert(activities).values({
+      prospectId,
+      type: "task",
+      content: followUpLabel(type, outcome),
+      dueAt: at(toDateInput(daysFromNow(Number(followUp))), "09:00"),
+    })
+  }
+
+  const status = advancedStatus(prospect.status, type, outcome)
   await db
     .update(prospects)
-    .set({ updatedAt: new Date() })
+    .set({ updatedAt: new Date(), ...(status ? { status } : {}) })
     .where(eq(prospects.id, prospectId))
+  if (status) await logStatusChange(prospectId, prospect.status, status)
+
   revalidateProspect(prospectId)
-  return { ok: true, id: created.id }
+  return { ok: true, id: created.id, ...(status ? { status } : {}) }
 }
 
 export async function toggleActivityDone(id: string): Promise<ActionResult> {
@@ -143,13 +203,18 @@ export async function rescheduleActivity(
   if (!parsed.success || !parsed.data)
     return { ok: false, message: "Date invalide" }
 
-  const [updated] = await db
-    .update(activities)
-    .set({ dueAt: parsed.data })
-    .where(eq(activities.id, id))
-    .returning({ prospectId: activities.prospectId })
-  if (!updated) return { ok: false, message: "Action introuvable" }
-  revalidateProspect(updated.prospectId)
+  const activity = await db.query.activities.findFirst({
+    where: eq(activities.id, id),
+    columns: { prospectId: true, dueAt: true },
+  })
+  if (!activity) return { ok: false, message: "Action introuvable" }
+
+  // Garde l'heure d'un rendez-vous ; 9 h par défaut
+  const dueAt = new Date(`${parsed.data}T09:00:00`)
+  if (activity.dueAt)
+    dueAt.setHours(activity.dueAt.getHours(), activity.dueAt.getMinutes())
+  await db.update(activities).set({ dueAt }).where(eq(activities.id, id))
+  revalidateProspect(activity.prospectId)
   return { ok: true, id }
 }
 

@@ -22,6 +22,13 @@
       "when": 1796742185910,
       "tag": "0002_drop_prospect_segment",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796830691911,
+      "tag": "0003_activity_outcome",
+      "breakpoints": true
     }
   ]
 }

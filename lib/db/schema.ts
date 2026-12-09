@@ -3,6 +3,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
 
 import type { Answers } from "../interviews/answers"
 import {
+  ACTIVITY_OUTCOMES,
   ACTIVITY_TYPES,
   INTERVIEW_STATUSES,
   PROSPECT_SOURCES,
@@ -65,6 +66,8 @@ export const activities = sqliteTable(
       .references(() => prospects.id, { onDelete: "cascade" }),
     type: text("type", { enum: ACTIVITY_TYPES }).notNull(),
     content: text("content").notNull(),
+    // Appel : joint ou non ; e-mail : envoyé ou reçu
+    outcome: text("outcome", { enum: ACTIVITY_OUTCOMES }),
     // Une activité avec échéance non faite = prochaine action
     dueAt: integer("due_at", { mode: "timestamp_ms" }),
     doneAt: integer("done_at", { mode: "timestamp_ms" }),

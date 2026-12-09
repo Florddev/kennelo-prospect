@@ -15,6 +15,15 @@ export function formatDate(date: Date) {
   return dateFormat.format(date)
 }
 
+/** « 14:30 », ou rien pour une date sans heure (minuit) */
+export function formatTime(date: Date) {
+  if (date.getHours() === 0 && date.getMinutes() === 0) return ""
+  return date.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+}
+
 export function formatDateTime(date: Date) {
   return dateTimeFormat.format(date)
 }

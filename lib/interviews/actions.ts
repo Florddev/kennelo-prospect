@@ -1,6 +1,6 @@
 "use server"
 
-import { and, eq, inArray, isNull } from "drizzle-orm"
+import { and, eq, inArray, isNull, lte } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
@@ -118,6 +118,21 @@ export async function finishInterview(id: string) {
       )
     }
   }
+
+  // L'entretien a eu lieu : le rendez-vous du jour (ou passé) est fait
+  const endOfToday = new Date()
+  endOfToday.setHours(23, 59, 59, 999)
+  await db
+    .update(activities)
+    .set({ doneAt: new Date() })
+    .where(
+      and(
+        eq(activities.prospectId, interview.prospectId),
+        eq(activities.type, "meeting"),
+        isNull(activities.doneAt),
+        lte(activities.dueAt, endOfToday)
+      )
+    )
 
   revalidateInterview(id, interview.prospectId)
   redirect(`/interviews/${id}`)

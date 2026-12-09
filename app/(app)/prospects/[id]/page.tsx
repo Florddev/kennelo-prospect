@@ -163,7 +163,8 @@ export default async function ProspectPage({ params }: Props) {
                 <CardFrameHeader>
                   <CardFrameTitle>Nouvelle entrée</CardFrameTitle>
                   <CardFrameDescription>
-                    Notez un échange, ou planifiez une action avec une échéance.
+                    Notez un échange ou une remarque, planifiez un rendez-vous
+                    ou une action.
                   </CardFrameDescription>
                 </CardFrameHeader>
                 <Card>

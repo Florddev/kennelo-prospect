@@ -193,7 +193,12 @@ function NextAction({ activity }: { activity: Activity }) {
       <span className="line-clamp-2 min-w-0 flex-1 leading-snug">
         {activity.content}
       </span>
-      {activity.dueAt && <DueBadge date={activity.dueAt} />}
+      {activity.dueAt && (
+        <DueBadge
+          date={activity.dueAt}
+          withTime={activity.type === "meeting"}
+        />
+      )}
     </div>
   )
 }

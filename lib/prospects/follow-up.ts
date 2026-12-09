@@ -1,7 +1,7 @@
 import type { Activity } from "@/lib/db/schema"
 import { isOverdue, isToday } from "@/lib/format"
 
-import type { ProspectStatus } from "./constants"
+import { isMissed, type ProspectStatus } from "./constants"
 
 /** Où en est le suivi d'un prospect ; « closed » = gagné ou perdu, rien à relancer */
 export type FollowUp = "overdue" | "today" | "none" | "planned" | "closed"
@@ -34,8 +34,13 @@ export function pendingActions(activities: Activity[]) {
 /** Dernier échange réel avec le prospect : les simples notes ne comptent pas */
 export function lastExchange(activities: Activity[]) {
   return activities.reduce<Date | null>(
-    (last, { type, doneAt }) =>
-      type !== "note" && doneAt && (!last || doneAt > last) ? doneAt : last,
+    (last, { type, outcome, doneAt }) =>
+      type !== "note" &&
+      !isMissed(outcome) &&
+      doneAt &&
+      (!last || doneAt > last)
+        ? doneAt
+        : last,
     null
   )
 }
