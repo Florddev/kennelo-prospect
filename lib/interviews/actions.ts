@@ -8,10 +8,7 @@ import { z } from "zod"
 import { db } from "@/lib/db"
 import { activities, interviews, prospects } from "@/lib/db/schema"
 import { CURRENT_GRID } from "@/lib/grid"
-import {
-  PROSPECT_SEGMENTS,
-  type ProspectSegment,
-} from "@/lib/prospects/constants"
+import { PROSPECT_SEGMENTS } from "@/lib/prospects/constants"
 import { logStatusChange } from "@/lib/prospects/history"
 
 import { hasContent, type Answers, type TableRow } from "./answers"
@@ -144,7 +141,7 @@ const PRE_DEBRIEF_STATUSES = [
 ] as const
 
 /**
- * Enregistre le débrief : statut « Débriefé », segment de la fiche mis à jour
+ * Enregistre le débrief : statut « Débriefé », segments de la fiche mis à jour
  * et prochaine action (D5) ajoutée au suivi du prospect.
  */
 export async function saveDebrief(id: string, debrief: Answers) {
@@ -168,16 +165,15 @@ export async function saveDebrief(id: string, debrief: Answers) {
     })
     .where(eq(interviews.id, id))
 
-  const segment = data[SIGNALS_KEY]?.segment
+  const chosen = [data[SIGNALS_KEY]?.segment].flat()
+  const segments = PROSPECT_SEGMENTS.filter((s) => chosen.includes(s))
   const advance = (PRE_DEBRIEF_STATUSES as readonly string[]).includes(
     prospect.status
   )
   await db
     .update(prospects)
     .set({
-      ...(PROSPECT_SEGMENTS.includes(segment as ProspectSegment)
-        ? { segment: segment as ProspectSegment }
-        : {}),
+      ...(segments.length > 0 ? { segments } : {}),
       ...(advance ? { status: "debriefed" as const } : {}),
     })
     .where(eq(prospects.id, prospect.id))

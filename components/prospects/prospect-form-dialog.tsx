@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
+import { SegmentSelect } from "@/components/prospects/segment-select"
 import { StatusLabel } from "@/components/prospects/status-badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -33,7 +34,6 @@ import type { Prospect } from "@/lib/db/schema"
 import { createProspect, updateProspect } from "@/lib/prospects/actions"
 import {
   PROSPECT_STATUSES,
-  SEGMENT_LABELS,
   SOURCE_LABELS,
   type ProspectStatus,
 } from "@/lib/prospects/constants"
@@ -41,12 +41,22 @@ import {
 type Props = {
   /** Prospect à modifier ; absent = création */
   prospect?: Prospect
+  /** Statut proposé à la création */
+  defaultStatus?: ProspectStatus
+  /** Après création, reste sur la page au lieu d'ouvrir la fiche */
+  stayOnPage?: boolean
   /** Élément déclencheur, ex. <Button /> */
   render: React.ReactElement
   children: React.ReactNode
 }
 
-export function ProspectFormDialog({ prospect, render, children }: Props) {
+export function ProspectFormDialog({
+  prospect,
+  defaultStatus = "to_contact",
+  stayOnPage = false,
+  render,
+  children,
+}: Props) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -74,7 +84,7 @@ export function ProspectFormDialog({ prospect, render, children }: Props) {
         type: "success",
         title: prospect ? "Prospect mis à jour" : "Prospect créé",
       })
-      if (!prospect) router.push(`/prospects/${result.id}`)
+      if (!prospect && !stayOnPage) router.push(`/prospects/${result.id}`)
     })
   }
 
@@ -107,30 +117,19 @@ export function ProspectFormDialog({ prospect, render, children }: Props) {
                 />
                 <FieldError />
               </Field>
-              <Field name="segment">
-                <FieldLabel>Segment</FieldLabel>
-                <Select
-                  name="segment"
-                  items={SEGMENT_LABELS}
-                  defaultValue={prospect?.segment ?? null}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choisir…" />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {Object.entries(SEGMENT_LABELS).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
+              <Field name="segments">
+                <FieldLabel>Segments</FieldLabel>
+                <SegmentSelect
+                  name="segments"
+                  defaultValue={prospect?.segments}
+                  placeholder="Un ou plusieurs…"
+                />
               </Field>
               <Field name="status">
                 <FieldLabel>Statut</FieldLabel>
                 <Select
                   name="status"
-                  defaultValue={prospect?.status ?? "to_contact"}
+                  defaultValue={prospect?.status ?? defaultStatus}
                 >
                   <SelectTrigger>
                     <SelectValue>

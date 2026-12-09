@@ -21,6 +21,7 @@ export type ActionResult =
   | { ok: false; errors?: Record<string, string>; message?: string }
 
 function revalidateProspect(id: string) {
+  revalidatePath("/pipeline")
   revalidatePath("/prospects")
   revalidatePath(`/prospects/${id}`)
   revalidatePath("/actions")
@@ -36,7 +37,7 @@ export async function createProspect(
     .insert(prospects)
     .values(parsed.data)
     .returning({ id: prospects.id })
-  revalidatePath("/prospects")
+  revalidateProspect(created.id)
   return { ok: true, id: created.id }
 }
 
@@ -61,9 +62,11 @@ export async function updateProspect(
   return { ok: true, id }
 }
 
+/** Change le statut ; `note` (ex. raison de la perte) est gardée dans l'historique */
 export async function updateProspectStatus(
   id: string,
-  status: string
+  status: string,
+  note = ""
 ): Promise<ActionResult> {
   if (!isProspectStatus(status))
     return { ok: false, message: "Statut invalide" }
@@ -77,6 +80,12 @@ export async function updateProspectStatus(
 
   await db.update(prospects).set({ status }).where(eq(prospects.id, id))
   await logStatusChange(id, current.status, status)
+  const content = note.trim().slice(0, 2000)
+  if (content) {
+    await db
+      .insert(activities)
+      .values({ prospectId: id, type: "note", content, doneAt: new Date() })
+  }
   revalidateProspect(id)
   return { ok: true, id }
 }
@@ -95,10 +104,12 @@ export async function addActivity(
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) }
 
   const { dueAt, ...rest } = parsed.data
-  // Avec échéance : action à faire. Sans : entrée de suivi déjà réalisée.
+  // Avec échéance, ou de type « À faire » : action en attente.
+  // Sinon : entrée de suivi déjà réalisée.
+  const pending = dueAt != null || rest.type === "task"
   const [created] = await db
     .insert(activities)
-    .values({ ...rest, prospectId, dueAt, doneAt: dueAt ? null : new Date() })
+    .values({ ...rest, prospectId, dueAt, doneAt: pending ? null : new Date() })
     .returning({ id: activities.id })
 
   await db
@@ -120,6 +131,25 @@ export async function toggleActivityDone(id: string): Promise<ActionResult> {
     .set({ doneAt: activity.doneAt ? null : new Date() })
     .where(eq(activities.id, id))
   revalidateProspect(activity.prospectId)
+  return { ok: true, id }
+}
+
+/** Reporte l'échéance d'une action (« AAAA-MM-JJ ») */
+export async function rescheduleActivity(
+  id: string,
+  date: string
+): Promise<ActionResult> {
+  const parsed = activitySchema.shape.dueAt.safeParse(date)
+  if (!parsed.success || !parsed.data)
+    return { ok: false, message: "Date invalide" }
+
+  const [updated] = await db
+    .update(activities)
+    .set({ dueAt: parsed.data })
+    .where(eq(activities.id, id))
+    .returning({ prospectId: activities.prospectId })
+  if (!updated) return { ok: false, message: "Action introuvable" }
+  revalidateProspect(updated.prospectId)
   return { ok: true, id }
 }
 

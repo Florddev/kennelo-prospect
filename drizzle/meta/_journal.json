@@ -8,6 +8,20 @@
       "when": 1793718782243,
       "tag": "0000_amusing_true_believers",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796742185027,
+      "tag": "0001_prospect_segments",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796742185910,
+      "tag": "0002_drop_prospect_segment",
+      "breakpoints": true
     }
   ]
 }

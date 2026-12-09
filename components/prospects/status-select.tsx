@@ -20,15 +20,19 @@ import {
 export function StatusSelect({
   prospectId,
   status,
+  onSelect,
 }: {
   prospectId: string
   status: ProspectStatus
+  /** Prend en charge le changement à la place de l'enregistrement direct */
+  onSelect?: (status: ProspectStatus) => void
 }) {
   const [optimisticStatus, setOptimisticStatus] = useOptimistic(status)
   const [, startTransition] = useTransition()
 
   function onValueChange(next: ProspectStatus | null) {
     if (!next || next === optimisticStatus) return
+    if (onSelect) return onSelect(next)
     startTransition(async () => {
       setOptimisticStatus(next)
       const result = await updateProspectStatus(prospectId, next)

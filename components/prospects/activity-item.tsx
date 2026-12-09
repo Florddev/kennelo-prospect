@@ -11,26 +11,21 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Activity } from "@/lib/db/schema"
-import { formatDateTime, formatDue, isOverdue } from "@/lib/format"
+import { formatDateTime, formatDue, isOverdue, isToday } from "@/lib/format"
 import { deleteActivity, toggleActivityDone } from "@/lib/prospects/actions"
 import { ACTIVITY_LABELS } from "@/lib/prospects/constants"
 import { cn } from "@/lib/utils"
 
-function DueBadge({ date }: { date: Date }) {
-  const label = formatDue(date)
+export function DueBadge({ date }: { date: Date }) {
   return (
     <Badge
       variant={
-        isOverdue(date)
-          ? "error"
-          : label === "Aujourd'hui"
-            ? "warning"
-            : "outline"
+        isOverdue(date) ? "error" : isToday(date) ? "warning" : "outline"
       }
       size="sm"
       className="shrink-0"
     >
-      {label}
+      {formatDue(date)}
     </Badge>
   )
 }

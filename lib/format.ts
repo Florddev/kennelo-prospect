@@ -19,6 +19,23 @@ export function formatDateTime(date: Date) {
   return dateTimeFormat.format(date)
 }
 
+/** « 2026-11-10 », en heure locale (sans décalage de fuseau) */
+export function toDateInput(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** Date du jour décalée de quelques jours */
+export function daysFromNow(days: number) {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return date
+}
+
+export function isToday(date: Date) {
+  return toDateInput(date) === toDateInput(new Date())
+}
+
 export function isOverdue(date: Date) {
   const startOfToday = new Date()
   startOfToday.setHours(0, 0, 0, 0)

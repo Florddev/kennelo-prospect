@@ -28,20 +28,32 @@ export const STATUS_META: Record<
 
 export const PROSPECT_SEGMENTS = [
   "pension",
-  "breeder_pension",
-  "groomer_pension",
+  "daycare",
+  "breeder",
+  "groomer",
+  "trainer",
   "pet_sitter",
+  "shelter",
   "other",
 ] as const
 export type ProspectSegment = (typeof PROSPECT_SEGMENTS)[number]
 
 export const SEGMENT_LABELS: Record<ProspectSegment, string> = {
-  pension: "Pension pure",
-  breeder_pension: "Éleveur + pension",
-  groomer_pension: "Toiletteur + pension",
-  pet_sitter: "Pet-sitter",
+  pension: "Pension",
+  daycare: "Garderie",
+  breeder: "Élevage",
+  groomer: "Toilettage",
+  trainer: "Éducation canine",
+  pet_sitter: "Pet-sitting",
+  shelter: "Refuge",
   other: "Autre",
 }
+
+/** « Pension, Élevage », toujours dans l'ordre de la liste */
+export const formatSegments = (segments: readonly ProspectSegment[]) =>
+  PROSPECT_SEGMENTS.filter((s) => segments.includes(s))
+    .map((s) => SEGMENT_LABELS[s])
+    .join(", ")
 
 export const PROSPECT_SOURCES = [
   "referral",

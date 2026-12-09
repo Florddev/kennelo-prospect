@@ -34,7 +34,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatDue, initials, isOverdue } from "@/lib/format"
-import { SEGMENT_LABELS } from "@/lib/prospects/constants"
+import { formatSegments } from "@/lib/prospects/constants"
 import {
   countProspectsByStatus,
   isProspectStatus,
@@ -158,10 +158,7 @@ export default async function ProspectsPage({
                                   {p.establishment}
                                 </Link>
                                 <span className="truncate text-xs text-muted-foreground">
-                                  {[
-                                    p.segment && SEGMENT_LABELS[p.segment],
-                                    p.city,
-                                  ]
+                                  {[formatSegments(p.segments), p.city]
                                     .filter(Boolean)
                                     .join(" · ") || "—"}
                                 </span>

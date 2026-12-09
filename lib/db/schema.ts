@@ -5,9 +5,9 @@ import type { Answers } from "../interviews/answers"
 import {
   ACTIVITY_TYPES,
   INTERVIEW_STATUSES,
-  PROSPECT_SEGMENTS,
   PROSPECT_SOURCES,
   PROSPECT_STATUSES,
+  type ProspectSegment,
 } from "../prospects/constants"
 
 const id = () =>
@@ -40,7 +40,10 @@ export const prospects = sqliteTable(
     postalCode: text("postal_code"),
     city: text("city"),
     source: text("source", { enum: PROSPECT_SOURCES }),
-    segment: text("segment", { enum: PROSPECT_SEGMENTS }),
+    segments: text("segments", { mode: "json" })
+      .$type<ProspectSegment[]>()
+      .notNull()
+      .default([]),
     status: text("status", { enum: PROSPECT_STATUSES })
       .notNull()
       .default("to_contact"),

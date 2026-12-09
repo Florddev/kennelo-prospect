@@ -3,6 +3,7 @@
 import {
   CheckListIcon,
   DashboardSquare01Icon,
+  KanbanIcon,
   PawPrintIcon,
   TaskDaily01Icon,
   UserGroupIcon,
@@ -35,6 +36,7 @@ export function AppSidebar({ counts }: { counts: Counts }) {
 
   const pilotage = [
     { href: "/", label: "Tableau de bord", icon: DashboardSquare01Icon },
+    { href: "/pipeline", label: "Pipeline", icon: KanbanIcon },
     {
       href: "/prospects",
       label: "Prospects",

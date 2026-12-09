@@ -43,7 +43,10 @@ export function ActivityForm({ prospectId }: { prospectId: string }) {
       setResetKey((k) => k + 1)
       toastManager.add({
         type: "success",
-        title: formData.get("dueAt") ? "Action planifiée" : "Entrée ajoutée",
+        title:
+          formData.get("dueAt") || type === "task"
+            ? "Action planifiée"
+            : "Entrée ajoutée",
       })
     })
   }

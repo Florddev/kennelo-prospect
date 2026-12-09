@@ -102,7 +102,7 @@ export type SignalPrefill =
   /** Niveau d'engagement atteint en partie 8 */
   | { kind: "engagement" }
   /** Champ de la fiche prospect */
-  | { kind: "prospect"; field: "segment" }
+  | { kind: "prospect"; field: "segments" }
 
 export type Signal = {
   id: string

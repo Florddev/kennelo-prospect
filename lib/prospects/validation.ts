@@ -41,7 +41,7 @@ export const prospectSchema = z.object({
   postalCode: optionalText(10),
   city: optionalText(100),
   source: optionalEnum(PROSPECT_SOURCES),
-  segment: optionalEnum(PROSPECT_SEGMENTS),
+  segments: z.array(z.enum(PROSPECT_SEGMENTS)),
   status: z.enum(PROSPECT_STATUSES),
   notes: optionalText(5000),
 })
@@ -62,12 +62,14 @@ export const activitySchema = z.object({
     .transform((v) => (v ? new Date(`${v}T09:00:00`) : null)),
 })
 
-/** Lit les clés du schéma dans un FormData (champ absent → chaîne vide) */
+/** Lit les clés du schéma dans un FormData (champ absent → chaîne ou liste vide) */
 export function readForm<S extends z.ZodObject>(schema: S, formData: FormData) {
   const raw = Object.fromEntries(
-    Object.keys(schema.shape).map((key) => [
+    Object.entries(schema.shape).map(([key, field]) => [
       key,
-      String(formData.get(key) ?? ""),
+      field instanceof z.ZodArray
+        ? formData.getAll(key)
+        : String(formData.get(key) ?? ""),
     ])
   )
   return schema.safeParse(raw)
