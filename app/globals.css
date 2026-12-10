@@ -277,3 +277,20 @@
     @apply font-sans;
   }
 }
+
+/* Contrôles de la carte (MapLibre) aux couleurs de l'app */
+.maplibregl-ctrl-group:not(:empty),
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: var(--popover);
+  color: var(--muted-foreground);
+}
+.maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.dark .maplibregl-ctrl-group button + button {
+  border-top-color: var(--border);
+}
+.dark .maplibregl-ctrl-icon,
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}

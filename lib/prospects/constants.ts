@@ -55,6 +55,13 @@ export const formatSegments = (segments: readonly ProspectSegment[]) =>
     .map((s) => SEGMENT_LABELS[s])
     .join(", ")
 
+/**
+ * Origine de la position sur la carte : saisie à la main, adresse trouvée,
+ * centre de la commune seulement, ou adresse introuvable
+ */
+export const GEO_SOURCES = ["manual", "address", "city", "none"] as const
+export type GeoSource = (typeof GEO_SOURCES)[number]
+
 export const PROSPECT_SOURCES = [
   "referral",
   "field",

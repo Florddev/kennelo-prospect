@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { parseCoordinates } from "@/lib/geo/coordinates"
+
 import {
   ACTIVITY_OUTCOMES,
   ACTIVITY_TYPES,
@@ -43,6 +45,21 @@ export const prospectSchema = z.object({
   address: optionalText(300),
   postalCode: optionalText(10),
   city: optionalText(100),
+  // « latitude, longitude » saisies à la main ; vide = position trouvée depuis l'adresse
+  coordinates: z
+    .string()
+    .optional()
+    .transform((value, ctx) => {
+      const text = value?.trim() ?? ""
+      if (!text) return null
+      const coordinates = parseCoordinates(text)
+      if (coordinates) return coordinates
+      ctx.addIssue({
+        code: "custom",
+        message: "Format attendu : 45.764, 4.835 (latitude, longitude)",
+      })
+      return z.NEVER
+    }),
   source: optionalEnum(PROSPECT_SOURCES),
   segments: z.array(z.enum(PROSPECT_SEGMENTS)),
   status: z.enum(PROSPECT_STATUSES),

@@ -18,7 +18,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Fieldset, FieldsetLegend } from "@/components/ui/fieldset"
 import { Form } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
@@ -32,6 +37,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { toastManager } from "@/components/ui/toast"
 import type { Prospect } from "@/lib/db/schema"
+import { manualCoordinates } from "@/lib/geo/coordinates"
 import { createProspect, updateProspect } from "@/lib/prospects/actions"
 import {
   PROSPECT_STATUSES,
@@ -263,6 +269,18 @@ export function ProspectFormDialog({
               <Field name="city">
                 <FieldLabel>Ville</FieldLabel>
                 <Input defaultValue={prospect?.city ?? ""} />
+                <FieldError />
+              </Field>
+              <Field name="coordinates" className="sm:col-span-2">
+                <FieldLabel>Coordonnées GPS</FieldLabel>
+                <Input
+                  defaultValue={prospect ? manualCoordinates(prospect) : ""}
+                  placeholder="45.764043, 4.835659"
+                />
+                <FieldDescription>
+                  Facultatif : laissez vide pour placer le prospect sur la carte
+                  d&apos;après son adresse.
+                </FieldDescription>
                 <FieldError />
               </Field>
             </Fieldset>

@@ -5,8 +5,8 @@ import { Fragment } from "react"
 
 import { Icon } from "@/components/icon"
 import type { BoardCardData } from "@/components/pipeline/board-card"
+import { OwnerFilter } from "@/components/prospects/owner-filter"
 import { SegmentSelect } from "@/components/prospects/segment-select"
-import { useTeam } from "@/components/team-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,17 +15,11 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
   ToggleGroup,
   ToggleGroupItem,
   ToggleGroupSeparator,
 } from "@/components/ui/toggle-group"
+import { normalizeText } from "@/lib/format"
 import type { ProspectSegment } from "@/lib/prospects/constants"
 import type { FollowUp } from "@/lib/prospects/follow-up"
 
@@ -51,15 +45,8 @@ const FOLLOW_UPS = [
   { value: "none", label: "Sans action", badge: "outline" },
 ] as const
 
-/** Minuscules sans accents : « chenes » retrouve « Chênes » */
-const normalize = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-
 export function filterCards(cards: BoardCardData[], filters: Filters) {
-  const q = normalize(filters.q.trim())
+  const q = normalizeText(filters.q.trim())
   return cards.filter(({ prospect: p, state }) => {
     if (filters.followUp && state !== filters.followUp) return false
     if (filters.owner && (p.ownerId ?? "none") !== filters.owner) return false
@@ -70,7 +57,7 @@ export function filterCards(cards: BoardCardData[], filters: Filters) {
       return false
     if (!q) return true
     const text = [p.establishment, p.contactName, p.city, p.email, p.phone]
-    return normalize(text.filter(Boolean).join(" ")).includes(q)
+    return normalizeText(text.filter(Boolean).join(" ")).includes(q)
   })
 }
 
@@ -86,15 +73,6 @@ export function PipelineFilters({
   onChange: (filters: Filters) => void
   resultCount: number
 }) {
-  const { me, members } = useTeam()
-  const owners = [
-    { value: null, label: "Tous les responsables" },
-    { value: me.id, label: "Mes prospects" },
-    ...members
-      .filter((m) => m.id !== me.id)
-      .map((m) => ({ value: m.id, label: m.name })),
-    { value: "none", label: "Sans responsable" },
-  ]
   const active =
     filters.q.trim() !== "" ||
     filters.segments.length > 0 ||
@@ -126,25 +104,10 @@ export function PipelineFilters({
         onValueChange={(segments) => onChange({ ...filters, segments })}
       />
 
-      <Select
-        items={owners}
+      <OwnerFilter
         value={filters.owner}
         onValueChange={(owner) => onChange({ ...filters, owner })}
-      >
-        <SelectTrigger
-          aria-label="Filtrer par responsable"
-          className="sm:w-auto sm:min-w-44"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectPopup>
-          {owners.map(({ value, label }) => (
-            <SelectItem key={value ?? ""} value={value}>
-              {label}
-            </SelectItem>
-          ))}
-        </SelectPopup>
-      </Select>
+      />
 
       <ToggleGroup
         aria-label="Filtrer par suivi"

@@ -1,6 +1,7 @@
 // Serveur Next.js + WebSocket : relie l'écran enquêteur et l'écran prospect.
 // Lancé directement par Node (types retirés à la volée) : `pnpm dev`.
 import { createHash } from "node:crypto"
+import * as http from "node:http"
 import { createServer, type IncomingMessage } from "node:http"
 import path from "node:path"
 
@@ -18,6 +19,20 @@ import type {
 const dev =
   process.env.NODE_ENV !== "production" && !process.argv.includes("--prod")
 if (!dev) Object.assign(process.env, { NODE_ENV: "production" })
+
+const proxy = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"].some(
+  (name) => process.env[name]
+)
+if (proxy) {
+  const { setGlobalProxyFromEnv } = http as {
+    setGlobalProxyFromEnv?: () => void
+  }
+  if (setGlobalProxyFromEnv) setGlobalProxyFromEnv()
+  else
+    console.warn(
+      "Proxy défini mais ignoré par cette version de Node : passez à Node 24, ou lancez avec NODE_USE_ENV_PROXY=1"
+    )
+}
 
 const port = Number(process.env.PORT) || 3000
 // Local par défaut : l'app contient des données prospects sans authentification

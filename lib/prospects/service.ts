@@ -17,6 +17,7 @@ import {
   type ProspectStatus,
 } from "./constants"
 import { logStatusChange } from "./history"
+import { locateProspect, locationFor } from "./location"
 import type { ActivityInput, ProspectInput } from "./validation"
 
 export type ServiceResult<T = object> =
@@ -28,6 +29,7 @@ export function revalidateProspect(id: string) {
   revalidatePath("/prospects")
   revalidatePath(`/prospects/${id}`)
   revalidatePath("/actions")
+  revalidatePath("/carte")
   revalidatePath("/")
 }
 
@@ -41,28 +43,37 @@ async function ownerError(ownerId: string | null) {
   return owner ? null : { ownerId: "Responsable introuvable" }
 }
 
-export async function insertProspect(
-  data: ProspectInput
-): Promise<ServiceResult> {
+export async function insertProspect({
+  coordinates,
+  ...data
+}: ProspectInput): Promise<ServiceResult> {
   const errors = await ownerError(data.ownerId)
   if (errors) return { ok: false, errors }
 
   const [created] = await db
     .insert(prospects)
-    .values(data)
+    .values({ ...data, ...locationFor(coordinates, data) })
     .returning({ id: prospects.id })
+  await locateProspect(created.id)
   revalidateProspect(created.id)
   return { ok: true, id: created.id }
 }
 
 export async function editProspect(
   id: string,
-  data: ProspectInput,
+  { coordinates, ...data }: ProspectInput,
   actorId: string
 ): Promise<ServiceResult> {
   const current = await db.query.prospects.findFirst({
     where: eq(prospects.id, id),
-    columns: { status: true, ownerId: true },
+    columns: {
+      status: true,
+      ownerId: true,
+      address: true,
+      postalCode: true,
+      city: true,
+      geoSource: true,
+    },
   })
   if (!current) return { ok: false, message: "Prospect introuvable" }
   // Un responsable désactivé depuis peut rester tant qu'on n'y touche pas
@@ -70,7 +81,11 @@ export async function editProspect(
     data.ownerId !== current.ownerId ? await ownerError(data.ownerId) : null
   if (errors) return { ok: false, errors }
 
-  await db.update(prospects).set(data).where(eq(prospects.id, id))
+  await db
+    .update(prospects)
+    .set({ ...data, ...locationFor(coordinates, data, current) })
+    .where(eq(prospects.id, id))
+  await locateProspect(id)
   if (current.status !== data.status)
     await logStatusChange(id, current.status, data.status, actorId)
   revalidateProspect(id)

@@ -4,6 +4,7 @@ import { z } from "zod"
 
 import type { CurrentUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
+import { manualCoordinates } from "@/lib/geo/coordinates"
 import { users, type Prospect } from "@/lib/db/schema"
 import {
   ACTIVITY_OUTCOMES,
@@ -59,6 +60,9 @@ const prospectFields = {
   address: text("Rue"),
   postalCode: text("Code postal"),
   city: text("Ville"),
+  coordinates: text(
+    "Coordonnées GPS « latitude, longitude » (ex. 45.764, 4.835), seulement si l'adresse ne suffit pas à placer le prospect sur la carte. Sinon la position est trouvée depuis l'adresse. Chaîne vide = retirer les coordonnées saisies."
+  ),
   source: z
     .enum(PROSPECT_SOURCES)
     .optional()
@@ -88,9 +92,11 @@ const PROSPECT_KEYS = Object.keys(prospectSchema.shape) as (keyof Prospect &
 
 /** Prospect enregistré → entrée du schéma (chaînes vides pour les nulls) */
 function toInput(p: Prospect) {
-  return Object.fromEntries(
-    PROSPECT_KEYS.map((key) => [key, p[key] ?? ""])
-  ) as Record<string, unknown>
+  return {
+    ...Object.fromEntries(PROSPECT_KEYS.map((key) => [key, p[key] ?? ""])),
+    // Seules les coordonnées saisies à la main sont des données du prospect
+    coordinates: manualCoordinates(p),
+  } as Record<string, unknown>
 }
 
 /** Retire les champs non fournis, pour ne pas écraser les valeurs par défaut */

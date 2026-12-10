@@ -1,11 +1,12 @@
 import { relations } from "drizzle-orm"
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
+import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core"
 
 import { USER_ROLES, USER_STATUSES } from "../auth/constants"
 import type { Answers } from "../interviews/answers"
 import {
   ACTIVITY_OUTCOMES,
   ACTIVITY_TYPES,
+  GEO_SOURCES,
   INTERVIEW_STATUSES,
   PROSPECT_SOURCES,
   PROSPECT_STATUSES,
@@ -70,6 +71,11 @@ export const prospects = sqliteTable(
     address: text("address"),
     postalCode: text("postal_code"),
     city: text("city"),
+    // Position sur la carte, saisie à la main ou trouvée depuis l'adresse
+    latitude: real("latitude"),
+    longitude: real("longitude"),
+    // Origine de la position ; vide = à chercher (jamais fait ou service injoignable)
+    geoSource: text("geo_source", { enum: GEO_SOURCES }),
     source: text("source", { enum: PROSPECT_SOURCES }),
     segments: text("segments", { mode: "json" })
       .$type<ProspectSegment[]>()

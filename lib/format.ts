@@ -75,3 +75,10 @@ export function formatDue(date: Date) {
   if (diff < -1 && diff > -30) return `Il y a ${-diff} j`
   return formatDate(date)
 }
+
+/** Minuscules sans accents : « chenes » retrouve « Chênes » */
+export const normalizeText = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
