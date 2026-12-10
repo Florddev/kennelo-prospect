@@ -80,6 +80,8 @@ Les outils appliquent les mêmes règles que l'interface : validation, historiqu
 
 ## Déploiement (Docker et CloudPanel)
 
+Sans Docker, avec PM2 : suivez [DEPLOY.md](DEPLOY.md).
+
 L'app tourne dans un seul conteneur. La base SQLite et les salles de l'écran de présentation ne supportent pas plusieurs instances.
 
 ### Sur le VPS
