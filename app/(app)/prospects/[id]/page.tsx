@@ -17,6 +17,7 @@ import { notFound } from "next/navigation"
 
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button"
 import { Icon } from "@/components/icon"
+import { OwnerName } from "@/components/owner-avatar"
 import { PageHeader, PageTitle } from "@/components/page-header"
 import { ActivityForm } from "@/components/prospects/activity-form"
 import { TaskItem, TimelineItem } from "@/components/prospects/activity-item"
@@ -405,6 +406,10 @@ export default async function ProspectPage({ params }: Props) {
               <Card>
                 <CardPanel>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm">
+                    <dt className="text-muted-foreground">Responsable</dt>
+                    <dd>
+                      <OwnerName ownerId={prospect.ownerId} />
+                    </dd>
                     <dt className="text-muted-foreground">Segments</dt>
                     <dd>{formatSegments(prospect.segments) || "—"}</dd>
                     <dt className="text-muted-foreground">Source</dt>

@@ -30,7 +30,106 @@ pnpm build
 pnpm start
 ```
 
-Variables d'environnement facultatives : `PORT` (3000 par défaut) et `HOST` (`localhost` par défaut). L'app n'a pas d'authentification : ne l'exposez pas sur un réseau sans protection.
+Variables d'environnement facultatives :
+
+| Variable        | Rôle                                                           | Défaut                                |
+| --------------- | -------------------------------------------------------------- | ------------------------------------- |
+| `PORT`          | Port d'écoute                                                  | `3000`                                |
+| `HOST`          | Interface d'écoute (`0.0.0.0` dans Docker)                     | `localhost`                           |
+| `DATA_DIR`      | Dossier de la base SQLite                                      | `data/` du projet                     |
+| `COOKIE_SECURE` | `false` pour servir la production en HTTP simple (déconseillé) | cookie réservé au HTTPS en production |
+| `TZ`            | Fuseau des dates et échéances                                  | celui de la machine                   |
+
+## Comptes et accès
+
+Toute l'app demande une connexion.
+
+- **Premier lancement** : la page de connexion propose de créer le compte administrateur. Ce compte reprend les prospects déjà enregistrés.
+- **Demande d'accès** : une personne s'inscrit depuis « Demander un accès ». Elle ne peut pas se connecter tant qu'un admin n'a pas validé sa demande dans **Équipe**.
+- **Page Équipe** (admins) : créer un compte directement, valider ou refuser une demande, nommer ou retirer un admin, désactiver un compte, définir un nouveau mot de passe, supprimer un compte. Un admin ne peut pas modifier son propre compte depuis cette page : l'app garde donc toujours au moins un admin.
+- **Responsable** : chaque prospect a un membre qui le suit. Il est visible sur les cartes du pipeline (initiales), dans la liste et sur la fiche, et sert de filtre dans le pipeline. Chaque entrée de l'historique garde son auteur.
+
+Après 5 mots de passe faux, l'adresse e-mail est bloquée pendant 15 minutes.
+
+## Agents IA (MCP)
+
+L'app expose un serveur [MCP](https://modelcontextprotocol.io) sur `/api/mcp`. Un agent IA (Claude, etc.) peut y chercher, créer et suivre des prospects.
+
+1. Dans **Mon compte**, créez un jeton. Il n'est affiché qu'une fois.
+2. Branchez l'agent avec l'adresse `https://<votre-domaine>/api/mcp` et l'en-tête `Authorization: Bearer <jeton>`. Par exemple, avec Claude Code :
+
+   ```bash
+   claude mcp add --transport http kennelo https://<votre-domaine>/api/mcp --header "Authorization: Bearer <jeton>"
+   ```
+
+   Sur claude.ai : ajoutez un connecteur personnalisé avec cette adresse, puis l'en-tête dans « Request headers ».
+
+L'agent agit au nom du compte du jeton : ce qu'il crée est attribué à ce compte. Désactiver le compte ou révoquer le jeton coupe son accès.
+
+| Outil              | Rôle                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `search_prospects` | Chercher par texte, statut ou responsable                                                                     |
+| `get_prospect`     | Fiche complète avec son historique                                                                            |
+| `create_prospect`  | Créer un prospect ; refusé si un prospect semblable existe (même nom et ville, même e-mail ou même téléphone) |
+| `update_prospect`  | Modifier des champs, changer le statut avec une raison                                                        |
+| `add_activity`     | Note, appel, e-mail, visite, rendez-vous, action à faire                                                      |
+| `list_actions`     | Actions et rendez-vous à venir                                                                                |
+| `list_team`        | Membres à qui confier un prospect                                                                             |
+
+Les outils appliquent les mêmes règles que l'interface : validation, historique des statuts, avancement automatique du pipeline. Il n'y a pas d'outil de suppression.
+
+## Déploiement (Docker et CloudPanel)
+
+Sans Docker, avec PM2 : suivez [DEPLOY.md](DEPLOY.md).
+
+L'app tourne dans un seul conteneur. La base SQLite et les salles de l'écran de présentation ne supportent pas plusieurs instances.
+
+### Sur le VPS
+
+```bash
+git clone <dépôt> kennelo-prospect && cd kennelo-prospect
+docker compose up -d --build
+```
+
+Le conteneur écoute sur `127.0.0.1:3000`, donc seulement depuis le VPS. La base est dans le volume Docker `kennelo-data` et survit aux mises à jour :
+
+```bash
+git pull && docker compose up -d --build
+```
+
+Sauvegarde à chaud de la base :
+
+```bash
+docker compose exec app node -e "require('better-sqlite3')('/app/data/kennelo.db').backup('/app/data/backup.db')"
+docker compose cp app:/app/data/backup.db ./kennelo-$(date +%F).db
+```
+
+### Dans CloudPanel
+
+1. **Sites → Add Site → Create a Reverse Proxy** : votre domaine, et `http://127.0.0.1:3000` comme Reverse Proxy URL.
+2. **SSL/TLS** : créez un certificat Let's Encrypt. Le cookie de session n'est envoyé qu'en HTTPS.
+3. **Vhost** : vérifiez que le bloc `location /` transmet bien ces en-têtes, et ajoutez-les s'ils manquent. Les actions serveur de Next comparent l'origine de la requête à l'hôte, et l'adresse MCP affichée dans « Mon compte » en dépend :
+
+   ```nginx
+   proxy_set_header Host $host;
+   proxy_set_header X-Forwarded-Host $host;
+   proxy_set_header X-Forwarded-Proto $scheme;
+   ```
+
+   Ajoutez aussi ce bloc pour le WebSocket de l'écran de présentation, puis enregistrez :
+
+   ```nginx
+   location /ws {
+     proxy_pass http://127.0.0.1:3000;
+     proxy_http_version 1.1;
+     proxy_set_header Upgrade $http_upgrade;
+     proxy_set_header Connection "upgrade";
+     proxy_set_header Host $host;
+     proxy_read_timeout 3600s;
+   }
+   ```
+
+4. Ouvrez le site : la page de connexion propose de créer le compte administrateur.
 
 ## Base de données
 
@@ -61,5 +160,5 @@ This will place the ui components in the `components` directory.
 To use the components in your app, import them as follows:
 
 ```tsx
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button"
 ```

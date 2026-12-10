@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
+import { requireUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { activities, interviews, prospects } from "@/lib/db/schema"
 import { CURRENT_GRID } from "@/lib/grid"
@@ -22,6 +23,7 @@ function revalidateInterview(id: string, prospectId: string) {
 }
 
 export async function createInterview(prospectId: string) {
+  await requireUser()
   const [created] = await db
     .insert(interviews)
     .values({ prospectId, gridVersion: CURRENT_GRID.version })
@@ -37,6 +39,7 @@ const batchSchema = z.record(
 
 /** Sauvegarde automatique : fusionne les réponses des questions modifiées */
 export async function saveAnswers(id: string, batch: Answers) {
+  await requireUser()
   const parsed = batchSchema.safeParse(batch)
   if (!parsed.success) throw new Error("Réponses invalides")
 
@@ -55,6 +58,7 @@ export async function saveAnswers(id: string, batch: Answers) {
 }
 
 export async function saveStep(id: string, step: number) {
+  await requireUser()
   await db
     .update(interviews)
     .set({ currentStep: Math.max(0, Math.trunc(step)) })
@@ -62,6 +66,7 @@ export async function saveStep(id: string, step: number) {
 }
 
 export async function startInterview(id: string) {
+  await requireUser()
   const [started] = await db
     .update(interviews)
     .set({ status: "in_progress", startedAt: new Date() })
@@ -72,6 +77,7 @@ export async function startInterview(id: string) {
 
 /** Clôture : durée, statut du prospect et trace dans son historique */
 export async function finishInterview(id: string) {
+  const user = await requireUser()
   const interview = await db.query.interviews.findFirst({
     where: eq(interviews.id, id),
   })
@@ -96,6 +102,7 @@ export async function finishInterview(id: string) {
       type: "meeting",
       content: `Entretien découverte réalisé${minutes ? ` (${minutes} min)` : ""}`,
       doneAt: endedAt,
+      authorId: user.id,
     })
 
     // Fait avancer le pipeline sans jamais le faire reculer
@@ -114,7 +121,8 @@ export async function finishInterview(id: string) {
       await logStatusChange(
         interview.prospectId,
         prospect.status,
-        "interviewed"
+        "interviewed",
+        user.id
       )
     }
   }
@@ -139,6 +147,7 @@ export async function finishInterview(id: string) {
 }
 
 export async function deleteInterview(id: string) {
+  await requireUser()
   const [deleted] = await db
     .delete(interviews)
     .where(eq(interviews.id, id))
@@ -160,6 +169,7 @@ const PRE_DEBRIEF_STATUSES = [
  * et prochaine action (D5) ajoutée au suivi du prospect.
  */
 export async function saveDebrief(id: string, debrief: Answers) {
+  const user = await requireUser()
   const parsed = batchSchema.safeParse(debrief)
   if (!parsed.success) throw new Error("Débrief invalide")
   const data = parsed.data as Answers
@@ -192,7 +202,8 @@ export async function saveDebrief(id: string, debrief: Answers) {
       ...(advance ? { status: "debriefed" as const } : {}),
     })
     .where(eq(prospects.id, prospect.id))
-  if (advance) await logStatusChange(prospect.id, prospect.status, "debriefed")
+  if (advance)
+    await logStatusChange(prospect.id, prospect.status, "debriefed", user.id)
 
   const what = String(data.D5?.what ?? "").trim()
   const date = String(data.D5?.date ?? "")
@@ -213,6 +224,7 @@ export async function saveDebrief(id: string, debrief: Answers) {
         dueAt: /^\d{4}-\d{2}-\d{2}$/.test(date)
           ? new Date(`${date}T09:00:00`)
           : null,
+        authorId: user.id,
       })
     }
   }
@@ -226,6 +238,7 @@ export async function createReferralProspect(
   interviewId: string,
   index: number
 ) {
+  const user = await requireUser()
   const interview = await db.query.interviews.findFirst({
     where: eq(interviews.id, interviewId),
     with: { prospect: true },
@@ -259,6 +272,7 @@ export async function createReferralProspect(
       notes: contact && !email && !phone ? `Contact : ${contact}` : null,
       source: "referral",
       referredById: interview.prospectId,
+      ownerId: user.id,
     })
     .returning({ id: prospects.id })
   await db.insert(activities).values({
@@ -266,6 +280,7 @@ export async function createReferralProspect(
     type: "note",
     content: `Recommandé par ${interview.prospect.establishment}`,
     doneAt: new Date(),
+    authorId: user.id,
   })
 
   revalidatePath(`/interviews/${interviewId}`)

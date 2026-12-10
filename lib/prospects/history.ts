@@ -7,12 +7,14 @@ import { STATUS_META, type ProspectStatus } from "./constants"
 export async function logStatusChange(
   prospectId: string,
   from: ProspectStatus,
-  to: ProspectStatus
+  to: ProspectStatus,
+  authorId: string | null
 ) {
   await db.insert(activities).values({
     prospectId,
     type: "note",
     content: `Statut : ${STATUS_META[from].label} → ${STATUS_META[to].label}`,
     doneAt: new Date(),
+    authorId,
   })
 }

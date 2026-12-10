@@ -6,6 +6,7 @@ import { useTransition } from "react"
 
 import { Icon } from "@/components/icon"
 import { ACTIVITY_ICONS } from "@/components/prospects/activity-icons"
+import { useTeam } from "@/components/team-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -98,6 +99,7 @@ export function TaskItem({
 export function TimelineItem({ activity }: { activity: Activity }) {
   const icon = ACTIVITY_ICONS[activity.type]
   const date = activity.doneAt ?? activity.createdAt
+  const author = useTeam().nameOf(activity.authorId)
   const isStatusChange =
     activity.type === "note" && activity.content.startsWith("Statut : ")
 
@@ -122,6 +124,7 @@ export function TimelineItem({ activity }: { activity: Activity }) {
             {activity.outcome && ` · ${OUTCOME_LABELS[activity.outcome]}`}
           </span>
           {formatDateTime(date)}
+          {author && <span>par {author}</span>}
         </p>
         {activity.content && (
           <p

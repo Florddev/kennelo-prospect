@@ -47,9 +47,15 @@ export const prospectSchema = z.object({
   segments: z.array(z.enum(PROSPECT_SEGMENTS)),
   status: z.enum(PROSPECT_STATUSES),
   notes: optionalText(5000),
+  // Membre qui suit le prospect ; vide = personne
+  ownerId: z
+    .string()
+    .trim()
+    .transform((v) => v || null),
 })
 
 export type ProspectInput = z.infer<typeof prospectSchema>
+export type ActivityInput = z.infer<typeof activitySchema>
 
 /** Texte obligatoire pour ces types, avec le message affiché s'il manque */
 const CONTENT_REQUIRED: Partial<Record<ActivityType, string>> = {

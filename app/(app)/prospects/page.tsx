@@ -7,6 +7,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { Icon } from "@/components/icon"
+import { OwnerName } from "@/components/owner-avatar"
 import { PageHeader, PageTitle } from "@/components/page-header"
 import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
 import { ProspectRowMenu } from "@/components/prospects/prospect-row-menu"
@@ -131,6 +132,9 @@ export default async function ProspectsPage({
                       </TableHead>
                       <TableHead>Statut</TableHead>
                       <TableHead className="hidden lg:table-cell">
+                        Responsable
+                      </TableHead>
+                      <TableHead className="hidden lg:table-cell">
                         Prochaine action
                       </TableHead>
                       <TableHead className="w-12">
@@ -177,6 +181,15 @@ export default async function ProspectsPage({
                           </TableCell>
                           <TableCell>
                             <StatusBadge status={p.status} />
+                          </TableCell>
+                          <TableCell className="hidden lg:table-cell">
+                            <span
+                              className={
+                                p.ownerId ? "" : "text-muted-foreground"
+                              }
+                            >
+                              <OwnerName ownerId={p.ownerId} />
+                            </span>
                           </TableCell>
                           <TableCell className="hidden max-w-72 lg:table-cell">
                             {next?.dueAt ? (

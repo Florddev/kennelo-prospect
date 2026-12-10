@@ -1,7 +1,10 @@
 // Serveur Next.js + WebSocket : relie l'écran enquêteur et l'écran prospect.
 // Lancé directement par Node (types retirés à la volée) : `pnpm dev`.
-import { createServer } from "node:http"
+import { createHash } from "node:crypto"
+import { createServer, type IncomingMessage } from "node:http"
+import path from "node:path"
 
+import Database from "better-sqlite3"
 import next from "next"
 import { WebSocketServer, type WebSocket } from "ws"
 
@@ -19,6 +22,39 @@ if (!dev) Object.assign(process.env, { NODE_ENV: "production" })
 const port = Number(process.env.PORT) || 3000
 // Local par défaut : l'app contient des données prospects sans authentification
 const hostname = process.env.HOST || "localhost"
+
+// Doit correspondre à SESSION_COOKIE (lib/auth/constants.ts)
+const SESSION_COOKIE = "kennelo_session"
+let sessionDb: Database.Database | null = null
+
+/** Le WebSocket ne passe pas par Next : vérifie ici la session du cookie */
+function hasValidSession(req: IncomingMessage) {
+  const token = req.headers.cookie
+    ?.split(";")
+    .map((part) => part.trim().split("="))
+    .find(([name]) => name === SESSION_COOKIE)?.[1]
+  if (!token) return false
+  try {
+    // Lecture seule : la base et ses tables sont créées par l'app Next
+    const dataDir = process.env.DATA_DIR || path.join(process.cwd(), "data")
+    sessionDb ??= new Database(path.join(dataDir, "kennelo.db"), {
+      readonly: true,
+      fileMustExist: true,
+    })
+    const row = sessionDb
+      .prepare(
+        `select 1 from sessions s join users u on u.id = s.user_id
+         where s.id = ? and s.expires_at > ? and u.status = 'active'`
+      )
+      .get(
+        createHash("sha256").update(decodeURIComponent(token)).digest("hex"),
+        Date.now()
+      )
+    return row !== undefined
+  } catch {
+    return false
+  }
+}
 
 type Room = {
   state: PresentationState | null
@@ -118,7 +154,8 @@ server.on("upgrade", (req, socket, head) => {
   const role = url.searchParams.get("role")
   if (
     !/^[\w-]{1,64}$/.test(roomId) ||
-    (role !== "presenter" && role !== "screen")
+    (role !== "presenter" && role !== "screen") ||
+    !hasValidSession(req)
   ) {
     socket.destroy()
     return

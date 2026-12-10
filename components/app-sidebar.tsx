@@ -4,15 +4,28 @@ import {
   CheckListIcon,
   DashboardSquare01Icon,
   KanbanIcon,
+  Logout01Icon,
   PawPrintIcon,
   TaskDaily01Icon,
   UserGroupIcon,
+  UserMultiple02Icon,
+  UserSettings01Icon,
 } from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { Icon } from "@/components/icon"
+import { useTeam } from "@/components/team-provider"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import {
+  Menu,
+  MenuItem,
+  MenuLinkItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from "@/components/ui/menu"
 import {
   Sidebar,
   SidebarContent,
@@ -26,11 +39,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { logout } from "@/lib/auth/actions"
+import { initials } from "@/lib/format"
 
-type Counts = { prospects: number; actionsDue: number }
+type Counts = { prospects: number; actionsDue: number; pendingUsers: number }
 
 export function AppSidebar({ counts }: { counts: Counts }) {
   const pathname = usePathname()
+  const { me } = useTeam()
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href)
 
@@ -52,9 +68,26 @@ export function AppSidebar({ counts }: { counts: Counts }) {
   ]
   const outils = [
     { href: "/grille", label: "Grille d'entretien", icon: CheckListIcon },
+    ...(me.role === "admin"
+      ? [
+          {
+            href: "/equipe",
+            label: "Équipe",
+            icon: UserMultiple02Icon,
+            badge: counts.pendingUsers,
+          },
+        ]
+      : []),
   ]
 
-  const renderItems = (items: typeof pilotage) =>
+  const renderItems = (
+    items: {
+      href: string
+      label: string
+      icon: typeof KanbanIcon
+      badge?: number
+    }[]
+  ) =>
     items.map(({ href, label, icon, badge }) => (
       <SidebarMenuItem key={href}>
         <SidebarMenuButton
@@ -110,6 +143,36 @@ export function AppSidebar({ counts }: { counts: Counts }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <ThemeToggle />
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <Menu>
+              <MenuTrigger
+                render={<SidebarMenuButton size="lg" tooltip={me.name} />}
+              >
+                <Avatar className="size-8 rounded-lg">
+                  <AvatarFallback className="rounded-lg">
+                    {initials(me.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="truncate font-medium">{me.name}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {me.email}
+                  </span>
+                </span>
+              </MenuTrigger>
+              <MenuPopup side="top" align="start" className="min-w-56">
+                <MenuLinkItem render={<Link href="/compte" />}>
+                  <Icon icon={UserSettings01Icon} />
+                  Mon compte
+                </MenuLinkItem>
+                <MenuSeparator />
+                <MenuItem onClick={() => void logout()}>
+                  <Icon icon={Logout01Icon} />
+                  Se déconnecter
+                </MenuItem>
+              </MenuPopup>
+            </Menu>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
