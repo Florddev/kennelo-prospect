@@ -1,0 +1,10 @@
+.git
+.next
+node_modules
+data
+*.pdf
+.env*
+.claude
+.agents
+Dockerfile
+docker-compose.yml

@@ -1,0 +1,113 @@
+// Serveur MCP minimal sans état (transport « Streamable HTTP », réponses
+// JSON) : initialize, ping, tools/list, tools/call.
+import { z } from "zod"
+
+import { TOOLS, ToolError, type ToolContext } from "./tools"
+
+const SUPPORTED_VERSIONS = [
+  "2025-11-25",
+  "2025-06-18",
+  "2025-03-26",
+  "2024-11-05",
+]
+
+const INSTRUCTIONS = `Outil de prospection de Kennelo (logiciel pour pensions canines et professionnels animaliers).
+Vous agissez au nom du compte qui a créé le jeton : vos ajouts lui sont attribués.
+- Avant de créer un prospect, cherchez-le avec search_prospects : create_prospect refuse les doublons.
+- Renseignez au mieux ville, téléphone, site web, segments et source (web pour un annuaire ou Google Maps).
+- N'inventez aucune donnée : laissez vide ce que vous ne savez pas.
+- Les dates sont en heure de Paris, au format AAAA-MM-JJ.`
+
+type Message = {
+  jsonrpc?: unknown
+  id?: string | number | null
+  method?: unknown
+  params?: Record<string, unknown>
+}
+
+const reply = (id: Message["id"], result: unknown) => ({
+  jsonrpc: "2.0",
+  id: id ?? null,
+  result,
+})
+
+export const rpcError = (id: Message["id"], code: number, message: string) => ({
+  jsonrpc: "2.0",
+  id: id ?? null,
+  error: { code, message },
+})
+
+const toolList = TOOLS.map((t) => {
+  const inputSchema = z.toJSONSchema(t.input, { io: "input" })
+  delete inputSchema.$schema
+  return {
+    name: t.name,
+    title: t.title,
+    description: t.description,
+    inputSchema,
+    annotations: {
+      title: t.title,
+      readOnlyHint: t.readOnly ?? false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
+  }
+})
+
+async function callTool(params: Message["params"], ctx: ToolContext) {
+  const tool = TOOLS.find((t) => t.name === params?.name)
+  if (!tool) return null
+  const text = (value: string, isError = false) => ({
+    content: [{ type: "text", text: value }],
+    isError,
+  })
+  const args = tool.input.safeParse(params?.arguments ?? {})
+  if (!args.success)
+    return text(`Arguments invalides : ${z.prettifyError(args.error)}`, true)
+  try {
+    const result = await tool.run(args.data, ctx)
+    return text(JSON.stringify(result))
+  } catch (error) {
+    if (error instanceof ToolError) return text(error.message, true)
+    console.error(`[mcp] ${tool.name}`, error)
+    return text("Erreur interne du serveur", true)
+  }
+}
+
+/** Traite un message JSON-RPC ; null pour une notification (sans réponse) */
+export async function handleMessage(message: Message, ctx: ToolContext) {
+  if (message?.jsonrpc !== "2.0" || typeof message.method !== "string")
+    return rpcError(message?.id, -32600, "Requête JSON-RPC invalide")
+  if (!("id" in message)) return null
+
+  const { id, method, params } = message
+  switch (method) {
+    case "initialize": {
+      const requested = String(params?.protocolVersion ?? "")
+      return reply(id, {
+        protocolVersion: SUPPORTED_VERSIONS.includes(requested)
+          ? requested
+          : SUPPORTED_VERSIONS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: {
+          name: "kennelo-prospect",
+          title: "Kennelo Prospection",
+          version: "1.0.0",
+        },
+        instructions: INSTRUCTIONS,
+      })
+    }
+    case "ping":
+      return reply(id, {})
+    case "tools/list":
+      return reply(id, { tools: toolList })
+    case "tools/call": {
+      const result = await callTool(params, ctx)
+      return result
+        ? reply(id, result)
+        : rpcError(id, -32602, `Outil inconnu : ${String(params?.name)}`)
+    }
+    default:
+      return rpcError(id, -32601, `Méthode inconnue : ${method}`)
+  }
+}

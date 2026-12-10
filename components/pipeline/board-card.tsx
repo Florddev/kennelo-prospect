@@ -11,6 +11,7 @@ import Link from "next/link"
 import { useTransition } from "react"
 
 import { Icon } from "@/components/icon"
+import { OwnerAvatar } from "@/components/owner-avatar"
 import { BoardCardMenu } from "@/components/pipeline/board-card-menu"
 import { PlanActionPopover } from "@/components/pipeline/plan-action-popover"
 import { DueBadge } from "@/components/prospects/activity-item"
@@ -128,7 +129,7 @@ export function BoardCard({
             {prospect.engagement} / 5
           </Badge>
         )}
-        <div className="relative z-10 ms-auto flex">
+        <div className="relative z-10 ms-auto flex items-center">
           {prospect.phone && (
             <ContactLink
               href={`tel:${prospect.phone.replace(/\s/g, "")}`}
@@ -143,6 +144,7 @@ export function BoardCard({
               label={`Écrire à ${prospect.email}`}
             />
           )}
+          <OwnerAvatar ownerId={prospect.ownerId} className="ms-1" />
         </div>
       </div>
     </li>

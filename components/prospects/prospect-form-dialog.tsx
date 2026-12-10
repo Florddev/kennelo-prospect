@@ -5,6 +5,7 @@ import { useState, useTransition } from "react"
 
 import { SegmentSelect } from "@/components/prospects/segment-select"
 import { StatusLabel } from "@/components/prospects/status-badge"
+import { useTeam } from "@/components/team-provider"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -58,6 +59,14 @@ export function ProspectFormDialog({
   children,
 }: Props) {
   const router = useRouter()
+  const { me, members } = useTeam()
+  // Un responsable désactivé reste visible sur ses anciens prospects
+  const owners = [
+    { value: null, label: "Personne" },
+    ...members
+      .filter((m) => m.status === "active" || m.id === prospect?.ownerId)
+      .map((m) => ({ value: m.id, label: m.name })),
+  ]
   const [open, setOpen] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
@@ -147,7 +156,7 @@ export function ProspectFormDialog({
                   </SelectPopup>
                 </Select>
               </Field>
-              <Field name="source" className="sm:col-span-2">
+              <Field name="source">
                 <FieldLabel>Source du contact</FieldLabel>
                 <Select
                   name="source"
@@ -165,6 +174,26 @@ export function ProspectFormDialog({
                     ))}
                   </SelectPopup>
                 </Select>
+              </Field>
+              <Field name="ownerId">
+                <FieldLabel>Responsable</FieldLabel>
+                <Select
+                  name="ownerId"
+                  items={owners}
+                  defaultValue={prospect ? prospect.ownerId : me.id}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {owners.map(({ value, label }) => (
+                      <SelectItem key={value ?? ""} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+                <FieldError />
               </Field>
             </Fieldset>
 

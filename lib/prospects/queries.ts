@@ -144,7 +144,9 @@ export async function listPendingActions() {
   return db.query.activities.findMany({
     where: and(isNull(activities.doneAt), prospectNotLost()),
     orderBy: [sql`${activities.dueAt} is null`, asc(activities.dueAt)],
-    with: { prospect: { columns: { id: true, establishment: true } } },
+    with: {
+      prospect: { columns: { id: true, establishment: true, ownerId: true } },
+    },
   })
 }
 

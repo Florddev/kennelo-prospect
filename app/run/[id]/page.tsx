@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { InterviewRunner } from "@/components/interview/interview-runner"
+import { requireUser } from "@/lib/auth/session"
 import { getInterview } from "@/lib/interviews/queries"
 
 export const metadata: Metadata = { title: "Entretien" }
@@ -11,6 +12,7 @@ export default async function RunInterviewPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireUser()
   const interview = await getInterview((await params).id)
   if (!interview) notFound()
 

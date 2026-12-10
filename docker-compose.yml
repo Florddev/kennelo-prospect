@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    # Joignable seulement depuis le VPS : le reverse proxy de CloudPanel
+    # s'occupe du HTTPS. Sans « 127.0.0.1: », Docker ouvrirait le port sur
+    # Internet en passant outre le pare-feu.
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - kennelo-data:/app/data
+
+volumes:
+  # Base SQLite : survit aux mises à jour de l'image
+  kennelo-data:

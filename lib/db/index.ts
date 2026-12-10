@@ -13,7 +13,8 @@ type DB = BetterSQLite3Database<typeof schema>
 const globalForDb = globalThis as unknown as { db?: DB }
 
 function createDb(): DB {
-  const dataDir = path.join(process.cwd(), "data")
+  // DATA_DIR : dossier de la base, « data/ » du projet par défaut
+  const dataDir = process.env.DATA_DIR || path.join(process.cwd(), "data")
   mkdirSync(dataDir, { recursive: true })
 
   const sqlite = new Database(path.join(dataDir, "kennelo.db"))
