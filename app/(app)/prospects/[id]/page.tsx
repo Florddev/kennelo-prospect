@@ -392,7 +392,19 @@ export default async function ProspectPage({ params }: Props) {
                       )}
                     </InfoRow>
                     <InfoRow icon={Location01Icon} label="Adresse">
-                      {address || null}
+                      {address || prospect.latitude != null ? (
+                        <>
+                          {address}
+                          {prospect.latitude != null && (
+                            <Link
+                              href={`/carte?p=${prospect.id}`}
+                              className="block text-sm text-muted-foreground hover:text-foreground hover:underline"
+                            >
+                              Voir sur la carte
+                            </Link>
+                          )}
+                        </>
+                      ) : null}
                     </InfoRow>
                   </dl>
                 </CardPanel>

@@ -36,6 +36,13 @@
       "when": 1796900731358,
       "tag": "0004_user_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796910447655,
+      "tag": "0005_prospect_location",
+      "breakpoints": true
     }
   ]
 }

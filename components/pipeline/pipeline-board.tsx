@@ -1,10 +1,9 @@
 "use client"
 
-import { startTransition, useOptimistic, useRef, useState } from "react"
+import { useRef, useState } from "react"
 
 import type { BoardCardData } from "@/components/pipeline/board-card"
 import { BoardColumn } from "@/components/pipeline/board-column"
-import { LostDialog } from "@/components/pipeline/lost-dialog"
 import {
   filterCards,
   NO_FILTERS,
@@ -13,11 +12,9 @@ import {
 } from "@/components/pipeline/pipeline-filters"
 import { ProspectDrawer } from "@/components/pipeline/prospect-drawer"
 import { useCollapsedColumns } from "@/components/pipeline/use-collapsed-columns"
-import { toastManager } from "@/components/ui/toast"
-import { updateProspectStatus } from "@/lib/prospects/actions"
+import { useStatusMoves } from "@/components/pipeline/use-status-moves"
 import {
   PROSPECT_STATUSES,
-  STATUS_META,
   type ProspectStatus,
 } from "@/lib/prospects/constants"
 import {
@@ -33,23 +30,16 @@ const EDGE_STEP_PX = 24
 
 /** Tableau kanban : une colonne par étape, les cartes se glissent de l'une à l'autre */
 export function PipelineBoard({ prospects }: { prospects: BoardProspect[] }) {
-  // La carte change de colonne dès qu'on la lâche, sans attendre le serveur
-  const [items, applyMove] = useOptimistic(
-    prospects,
-    (current, move: { id: string; status: ProspectStatus }) =>
-      current.map((p) => (p.id === move.id ? { ...p, ...move } : p))
-  )
+  const { items, byId, move, lostDialog } = useStatusMoves(prospects)
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const [overStatus, setOverStatus] = useState<ProspectStatus | null>(null)
   // Le contenu reste affiché pendant l'animation de fermeture : l'ouverture
   // est donc suivie à part du prospect concerné
   const [opened, setOpened] = useState({ id: "", open: false })
-  const [lost, setLost] = useState({ id: "", open: false })
   const columns = useCollapsedColumns()
   const scroller = useRef<HTMLDivElement>(null)
 
-  const byId = (id: string) => items.find((p) => p.id === id)
   const cards: BoardCardData[] = items
     .map((prospect) => {
       const next = pendingActions(prospect.activities)[0]
@@ -57,52 +47,6 @@ export function PipelineBoard({ prospects }: { prospects: BoardProspect[] }) {
     })
     .sort(compareUrgency)
   const visible = filterCards(cards, filters)
-
-  function saveMove(
-    prospect: BoardProspect,
-    status: ProspectStatus,
-    { note, undoable = true }: { note?: string; undoable?: boolean } = {}
-  ) {
-    const toastId = `move-${prospect.id}`
-    startTransition(async () => {
-      applyMove({ id: prospect.id, status })
-      const result = await updateProspectStatus(
-        prospect.id,
-        status,
-        note
-      ).catch(() => null)
-
-      if (!result?.ok) {
-        toastManager.add({
-          id: toastId,
-          type: "error",
-          title: "Déplacement non enregistré",
-          description: result?.message ?? "Réessayez dans un instant.",
-        })
-      } else if (undoable) {
-        toastManager.add({
-          id: toastId,
-          type: "success",
-          title: `${prospect.establishment} : ${STATUS_META[status].label}`,
-          actionProps: {
-            children: "Annuler",
-            onClick: () => {
-              toastManager.close(toastId)
-              saveMove(prospect, prospect.status, { undoable: false })
-            },
-          },
-        })
-      }
-    })
-  }
-
-  function move(id: string, status: ProspectStatus) {
-    const prospect = byId(id)
-    if (!prospect || prospect.status === status) return
-    // Perdu : on demande d'abord la raison
-    if (status === "lost") setLost({ id, open: true })
-    else saveMove(prospect, status)
-  }
 
   function endDrag() {
     setDraggedId(null)
@@ -162,16 +106,7 @@ export function PipelineBoard({ prospects }: { prospects: BoardProspect[] }) {
         onOpenChange={(open) => setOpened((current) => ({ ...current, open }))}
         onMove={move}
       />
-      <LostDialog
-        establishment={byId(lost.id)?.establishment ?? ""}
-        open={lost.open}
-        onOpenChange={(open) => setLost((current) => ({ ...current, open }))}
-        onConfirm={(note) => {
-          const prospect = byId(lost.id)
-          setLost((current) => ({ ...current, open: false }))
-          if (prospect) saveMove(prospect, "lost", { note })
-        }}
-      />
+      {lostDialog}
     </div>
   )
 }

@@ -9,6 +9,7 @@ import { db } from "@/lib/db"
 import { activities, prospects } from "@/lib/db/schema"
 
 import type { ProspectStatus } from "./constants"
+import { locatePendingProspects } from "./location"
 import { isProspectStatus } from "./queries"
 import {
   changeProspectStatus,
@@ -45,6 +46,12 @@ export async function updateProspect(
   const parsed = readForm(prospectSchema, formData)
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) }
   return editProspect(id, parsed.data, user.id)
+}
+
+/** Localise un lot de prospects sans position ; la carte rappelle tant qu'il en reste */
+export async function locatePending() {
+  await requireUser()
+  return locatePendingProspects()
 }
 
 /** Change le statut ; `note` (ex. raison de la perte) est gardée dans l'historique */
