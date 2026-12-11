@@ -2,6 +2,8 @@ import {
   ArrowRight02Icon,
   Call02Icon,
   CheckListIcon,
+  File01Icon,
+  Files01Icon,
   Globe02Icon,
   Location01Icon,
   Mail01Icon,
@@ -16,6 +18,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button"
+import { NewDocumentButton } from "@/components/documents/new-document-button"
 import { Icon } from "@/components/icon"
 import { OwnerName } from "@/components/owner-avatar"
 import { PageHeader, PageTitle } from "@/components/page-header"
@@ -44,6 +47,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
+import { listProspectDocuments } from "@/lib/documents/queries"
+import { displayTitle } from "@/lib/documents/tree"
 import { formatDate, formatDateTime, initials } from "@/lib/format"
 import { createInterview } from "@/lib/interviews/actions"
 import { deleteProspect } from "@/lib/prospects/actions"
@@ -65,9 +70,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProspectPage({ params }: Props) {
   const prospect = await getProspect((await params).id)
   if (!prospect) notFound()
-  const referrer = prospect.referredById
-    ? await getProspectSummary(prospect.referredById)
-    : null
+  const [referrer, documents] = await Promise.all([
+    prospect.referredById ? getProspectSummary(prospect.referredById) : null,
+    listProspectDocuments(prospect.id),
+  ])
 
   const tasks = prospect.activities
     .filter((a) => !a.doneAt)
@@ -155,6 +161,15 @@ export default async function ProspectPage({ params }: Props) {
                   variant="outline"
                 >
                   {prospect.interviews.length}
+                </Badge>
+              </TabsTab>
+              <TabsTab value="documents">
+                Documents
+                <Badge
+                  className="not-in-data-active:text-muted-foreground"
+                  variant="outline"
+                >
+                  {documents.length}
                 </Badge>
               </TabsTab>
             </TabsList>
@@ -318,6 +333,75 @@ export default async function ProspectPage({ params }: Props) {
                         Lancer un entretien
                       </Button>
                     </form>
+                  </EmptyContent>
+                </Empty>
+              )}
+            </TabsPanel>
+
+            <TabsPanel value="documents">
+              {documents.length > 0 ? (
+                <CardFrame>
+                  <CardFrameHeader>
+                    <CardFrameTitle>Documents</CardFrameTitle>
+                    <CardFrameDescription>
+                      Comptes rendus et notes rattachés à ce prospect.
+                    </CardFrameDescription>
+                    <CardFrameAction>
+                      <NewDocumentButton
+                        prospectId={prospect.id}
+                        variant="outline"
+                        size="sm"
+                      />
+                    </CardFrameAction>
+                  </CardFrameHeader>
+                  <Card>
+                    <CardPanel className="py-1">
+                      <ul className="divide-y">
+                        {documents.map((doc) => (
+                          <li
+                            key={doc.id}
+                            className="relative flex items-center gap-3 py-3"
+                          >
+                            <Icon
+                              icon={File01Icon}
+                              className="size-4.5 shrink-0 text-muted-foreground"
+                            />
+                            <div className="flex min-w-0 flex-1 flex-col">
+                              <Link
+                                href={`/documents/${doc.id}`}
+                                className="truncate text-sm font-medium after:absolute after:inset-0 hover:underline"
+                              >
+                                {displayTitle(doc.title)}
+                              </Link>
+                              <span className="text-xs text-muted-foreground">
+                                Modifié le {formatDateTime(doc.updatedAt)}
+                                {doc.updatedBy && ` par ${doc.updatedBy.name}`}
+                              </span>
+                            </div>
+                            <Icon
+                              icon={ArrowRight02Icon}
+                              className="size-4 text-muted-foreground"
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </CardPanel>
+                  </Card>
+                </CardFrame>
+              ) : (
+                <Empty className="rounded-2xl border border-dashed py-16">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <Icon icon={Files01Icon} />
+                    </EmptyMedia>
+                    <EmptyTitle>Aucun document</EmptyTitle>
+                    <EmptyDescription>
+                      Rédigez un compte rendu ou des notes sur ce prospect : ils
+                      apparaîtront ici et dans la barre latérale.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    <NewDocumentButton prospectId={prospect.id} />
                   </EmptyContent>
                 </Empty>
               )}

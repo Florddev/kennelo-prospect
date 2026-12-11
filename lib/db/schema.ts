@@ -1,5 +1,12 @@
 import { relations } from "drizzle-orm"
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core"
+import {
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+  type AnySQLiteColumn,
+} from "drizzle-orm/sqlite-core"
 
 import { USER_ROLES, USER_STATUSES } from "../auth/constants"
 import type { Answers } from "../interviews/answers"
@@ -152,6 +159,43 @@ export const interviews = sqliteTable(
   (t) => [index("interviews_prospect_idx").on(t.prospectId)]
 )
 
+export const documents = sqliteTable(
+  "documents",
+  {
+    id: id(),
+    title: text("title").notNull().default(""),
+    // Contenu en Markdown : c'est la source de vérité, lisible hors de l'app
+    content: text("content").notNull().default(""),
+    // Document parent dans l'arborescence ; vide = à la racine
+    parentId: text("parent_id").references(
+      (): AnySQLiteColumn => documents.id,
+      {
+        onDelete: "cascade",
+      }
+    ),
+    // Ordre parmi les documents de même parent
+    position: real("position").notNull().default(0),
+    // Prospect auquel le document est rattaché, facultatif
+    prospectId: text("prospect_id").references(() => prospects.id, {
+      onDelete: "set null",
+    }),
+    // Augmente à chaque enregistrement : détecte deux éditions simultanées
+    version: integer("version").notNull().default(1),
+    createdById: text("created_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    updatedById: text("updated_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("documents_parent_idx").on(t.parentId),
+    index("documents_prospect_idx").on(t.prospectId),
+  ]
+)
+
 export const usersRelations = relations(users, ({ many }) => ({
   prospects: many(prospects),
   sessions: many(sessions),
@@ -165,6 +209,7 @@ export const prospectsRelations = relations(prospects, ({ one, many }) => ({
   activities: many(activities),
   interviews: many(interviews),
   owner: one(users, { fields: [prospects.ownerId], references: [users.id] }),
+  documents: many(documents),
 }))
 
 export const activitiesRelations = relations(activities, ({ one }) => ({
@@ -182,7 +227,25 @@ export const interviewsRelations = relations(interviews, ({ one }) => ({
   }),
 }))
 
+export const documentsRelations = relations(documents, ({ one }) => ({
+  prospect: one(prospects, {
+    fields: [documents.prospectId],
+    references: [prospects.id],
+  }),
+  createdBy: one(users, {
+    fields: [documents.createdById],
+    references: [users.id],
+    relationName: "documentCreator",
+  }),
+  updatedBy: one(users, {
+    fields: [documents.updatedById],
+    references: [users.id],
+    relationName: "documentEditor",
+  }),
+}))
+
 export type User = typeof users.$inferSelect
 export type Prospect = typeof prospects.$inferSelect
 export type Activity = typeof activities.$inferSelect
 export type Interview = typeof interviews.$inferSelect
+export type Document = typeof documents.$inferSelect
