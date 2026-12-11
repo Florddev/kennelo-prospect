@@ -3,6 +3,7 @@
 import {
   CheckListIcon,
   DashboardSquare01Icon,
+  Files01Icon,
   KanbanIcon,
   Logout01Icon,
   MapsLocation01Icon,
@@ -15,6 +16,7 @@ import {
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { SidebarDocuments } from "@/components/documents/sidebar-documents"
 import { Icon } from "@/components/icon"
 import { useTeam } from "@/components/team-provider"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -48,8 +50,12 @@ type Counts = { prospects: number; actionsDue: number; pendingUsers: number }
 export function AppSidebar({ counts }: { counts: Counts }) {
   const pathname = usePathname()
   const { me } = useTeam()
+  // « Documents » n'est actif que sur la liste : chaque document est
+  // surligné dans l'arborescence plus bas
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href)
+    href === "/" || href === "/documents"
+      ? pathname === href
+      : pathname.startsWith(href)
 
   const pilotage = [
     { href: "/", label: "Tableau de bord", icon: DashboardSquare01Icon },
@@ -69,6 +75,7 @@ export function AppSidebar({ counts }: { counts: Counts }) {
     },
   ]
   const outils = [
+    { href: "/documents", label: "Documents", icon: Files01Icon },
     { href: "/grille", label: "Grille d'entretien", icon: CheckListIcon },
     ...(me.role === "admin"
       ? [
@@ -140,6 +147,7 @@ export function AppSidebar({ counts }: { counts: Counts }) {
             <SidebarMenu>{renderItems(outils)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        <SidebarDocuments />
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

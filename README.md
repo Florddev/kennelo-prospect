@@ -59,6 +59,18 @@ La couleur d'un point donne le statut ; un point creux signale un prospect « À
 
 Le serveur doit pouvoir joindre `data.geopf.fr`, et le navigateur `tiles.openfreemap.org` (fonds de carte).
 
+## Documents
+
+Les documents sont des pages libres (comptes rendus, notes, procédures), partagées par toute l'équipe.
+
+- **Arborescence** : la barre latérale liste les documents et leurs sous-pages. Le bouton « + » crée un document. On réorganise par glisser-déposer : au-dessus ou en dessous d'une page pour la placer à côté, en son centre pour en faire une sous-page. Le menu « ⋯ » d'une page propose aussi « Déplacer vers… ». Supprimer une page supprime ses sous-pages.
+- **Édition** : l'éditeur ([Plate](https://platejs.org)) s'utilise comme Notion. « / » insère un bloc (titre, liste, tâches, citation, code, tableau, séparateur). Les raccourcis Markdown fonctionnent pendant la frappe (`#`, `-`, `1.`, `[]`, `>`, `**gras**`…). Sélectionner du texte affiche la barre de mise en forme, et Ctrl/Cmd+K ajoute un lien. Les blocs se déplacent avec la poignée à leur gauche.
+- **Enregistrement** : automatique, moins d'une seconde après la dernière frappe. Si quelqu'un a modifié le même document entre-temps, l'app le signale et propose de voir sa version ou de garder la sienne.
+- **Prospect** : un document peut être rattaché à un prospect. Il apparaît alors dans l'onglet « Documents » de la fiche, d'où l'on peut aussi en créer un. Une sous-page reprend le prospect de sa page parente.
+- **Partage** : « Partager » copie le lien du document. Il est réservé aux membres de l'équipe : une personne non connectée passe d'abord par la page de connexion, puis arrive sur le document.
+
+Le contenu est stocké en Markdown (table `documents`). Le menu « ⋯ » du document permet de le copier ou de le télécharger au format `.md`.
+
 ## Agents IA (MCP)
 
 L'app expose un serveur [MCP](https://modelcontextprotocol.io) sur `/api/mcp`. Un agent IA (Claude, etc.) peut y chercher, créer et suivre des prospects.
