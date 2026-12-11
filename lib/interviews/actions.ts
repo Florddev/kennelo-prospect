@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { activities, interviews, prospects } from "@/lib/db/schema"
 import {
+  gridChoicesFor,
   normalizeSegments,
   pickGridFor,
   snapshotGrid,
@@ -23,6 +24,17 @@ function revalidateInterview(id: string, prospectId: string) {
   revalidatePath(`/prospects/${prospectId}`)
   revalidatePath("/prospects")
   revalidatePath("/actions")
+}
+
+/** Grilles proposées pour l'entretien d'un prospect (plusieurs : on demande) */
+export async function listInterviewGridChoices(prospectId: string) {
+  await requireUser()
+  const prospect = await db.query.prospects.findFirst({
+    where: eq(prospects.id, prospectId),
+    columns: { segments: true },
+  })
+  if (!prospect) throw new Error("Prospect introuvable")
+  return gridChoicesFor(prospect.segments)
 }
 
 /**

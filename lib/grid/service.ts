@@ -330,21 +330,44 @@ export async function resolveGrid(id: string) {
 // ─── Versions figées (entretiens) ────────────────────────────────────────
 
 /** Grille à utiliser pour un prospect : celle de son type, sinon par défaut */
+/**
+ * Grilles proposées pour un prospect : celles associées à ses types, dans
+ * l'ordre de ses types ; à défaut, la grille par défaut
+ */
+export async function gridChoicesFor(segments: readonly string[]) {
+  const [grids, types] = await Promise.all([
+    db
+      .select({
+        id: interviewGrids.id,
+        title: interviewGrids.title,
+        typeKeys: interviewGrids.typeKeys,
+        isDefault: interviewGrids.isDefault,
+      })
+      .from(interviewGrids)
+      .orderBy(asc(interviewGrids.position), asc(interviewGrids.createdAt)),
+    listEstablishmentTypes(),
+  ])
+  const keys = types.map((t) => t.key).filter((k) => segments.includes(k))
+  const matching = keys.flatMap((key) =>
+    grids.filter((g) => g.typeKeys.includes(key))
+  )
+  const choices = [...new Map(matching.map((g) => [g.id, g])).values()]
+  const fallback = grids.find((g) => g.isDefault) ?? grids[0]
+  return (choices.length ? choices : fallback ? [fallback] : []).map((g) => ({
+    id: g.id,
+    title: g.title,
+    // Types du prospect auxquels la grille correspond
+    types: types
+      .filter((t) => keys.includes(t.key) && g.typeKeys.includes(t.key))
+      .map((t) => t.label),
+  }))
+}
+
+export type GridChoice = Awaited<ReturnType<typeof gridChoicesFor>>[number]
+
+/** Grille à utiliser pour un prospect quand on ne demande pas : la première proposée */
 export async function pickGridFor(segments: readonly string[]) {
-  const grids = await db
-    .select({
-      id: interviewGrids.id,
-      typeKeys: interviewGrids.typeKeys,
-      isDefault: interviewGrids.isDefault,
-    })
-    .from(interviewGrids)
-    .orderBy(asc(interviewGrids.position), asc(interviewGrids.createdAt))
-  const ordered = await normalizeSegments(segments)
-  for (const key of ordered) {
-    const match = grids.find((g) => g.typeKeys.includes(key))
-    if (match) return match.id
-  }
-  return (grids.find((g) => g.isDefault) ?? grids[0])?.id ?? null
+  return (await gridChoicesFor(segments))[0]?.id ?? null
 }
 
 /** Fige la grille au début d'un entretien ; une grille inchangée réutilise sa version */

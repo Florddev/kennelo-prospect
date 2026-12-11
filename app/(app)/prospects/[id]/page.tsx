@@ -18,6 +18,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button"
+import { StartInterviewButton } from "@/components/interview/start-interview"
 import { NewDocumentButton } from "@/components/documents/new-document-button"
 import { Icon } from "@/components/icon"
 import { OwnerName } from "@/components/owner-avatar"
@@ -52,7 +53,6 @@ import { displayTitle } from "@/lib/documents/tree"
 import { formatSegments } from "@/lib/establishment-types"
 import { formatDate, formatDateTime, initials } from "@/lib/format"
 import { listEstablishmentTypes } from "@/lib/grid/service"
-import { createInterview } from "@/lib/interviews/actions"
 import { deleteProspect } from "@/lib/prospects/actions"
 import { INTERVIEW_STATUS_META, SOURCE_LABELS } from "@/lib/prospects/constants"
 import { getProspect, getProspectSummary } from "@/lib/prospects/queries"
@@ -126,12 +126,7 @@ export default async function ProspectPage({ params }: Props) {
             <Icon icon={PencilEdit02Icon} />
             Modifier
           </ProspectFormDialog>
-          <form action={createInterview.bind(null, prospect.id)}>
-            <Button type="submit">
-              <Icon icon={CheckListIcon} />
-              Lancer un entretien
-            </Button>
-          </form>
+          <StartInterviewButton prospectId={prospect.id} />
           <ConfirmDeleteButton
             title={`Supprimer ${prospect.establishment} ?`}
             description="Le prospect, son historique de suivi et ses entretiens seront définitivement supprimés."
@@ -326,12 +321,7 @@ export default async function ProspectPage({ params }: Props) {
                     </EmptyDescription>
                   </EmptyHeader>
                   <EmptyContent>
-                    <form action={createInterview.bind(null, prospect.id)}>
-                      <Button type="submit">
-                        <Icon icon={CheckListIcon} />
-                        Lancer un entretien
-                      </Button>
-                    </form>
+                    <StartInterviewButton prospectId={prospect.id} />
                   </EmptyContent>
                 </Empty>
               )}

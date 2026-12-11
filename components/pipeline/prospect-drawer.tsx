@@ -3,7 +3,6 @@
 import {
   Add01Icon,
   Call02Icon,
-  CheckListIcon,
   Mail01Icon,
   NoteEditIcon,
   PencilEdit02Icon,
@@ -27,7 +26,7 @@ import {
   DrawerPopup,
   DrawerTitle,
 } from "@/components/ui/drawer"
-import { createInterview } from "@/lib/interviews/actions"
+import { StartInterviewButton } from "@/components/interview/start-interview"
 import { useEstablishmentTypes } from "@/components/prospects/establishment-types-provider"
 import type { ProspectStatus } from "@/lib/prospects/constants"
 import { pendingActions } from "@/lib/prospects/follow-up"
@@ -210,14 +209,6 @@ function InterviewButton({ prospect }: { prospect: BoardProspect }) {
     )
   }
   return (
-    <form
-      action={createInterview.bind(null, prospect.id)}
-      className="max-sm:*:w-full"
-    >
-      <Button type="submit">
-        <Icon icon={CheckListIcon} />
-        Lancer un entretien
-      </Button>
-    </form>
+    <StartInterviewButton prospectId={prospect.id} className="max-sm:w-full" />
   )
 }
