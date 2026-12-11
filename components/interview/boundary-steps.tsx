@@ -215,7 +215,7 @@ export function EndStep({
                       className="flex w-full items-center gap-3 py-3 text-start text-sm hover:text-foreground"
                     >
                       <span className="w-8 shrink-0 font-mono text-xs text-muted-foreground">
-                        {s.question.id}
+                        {s.question.number ?? s.question.id}
                       </span>
                       <span className="truncate">{s.question.prompt}</span>
                       <Icon

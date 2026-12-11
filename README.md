@@ -59,6 +59,15 @@ La couleur d'un point donne le statut ; un point creux signale un prospect « À
 
 Le serveur doit pouvoir joindre `data.geopf.fr`, et le navigateur `tiles.openfreemap.org` (fonds de carte).
 
+## Grilles d'entretien et types d'établissement
+
+- **Types d'établissement** (pension, toilettage…) : la page du même nom permet d'en ajouter, de les renommer, de changer leur icône et leur ordre. Un type utilisé par des prospects ne peut pas être supprimé.
+- **Grilles** : on peut en avoir plusieurs, chacune associée à un ou plusieurs types. Un entretien prend la grille du type du prospect, sinon la grille par défaut. Dans l'éditeur, on modifie, ajoute, déplace ou supprime les parties et les questions (champs de prise de notes, écran du prospect).
+- **Blocs communs** : une partie peut figurer dans plusieurs grilles (« Ajouter un bloc commun », ou copie d'une grille). La modifier la modifie partout ; « Détacher » en fait une copie propre à une grille.
+- **Entretiens déjà menés** : chaque entretien fige la grille à son démarrage. Modifier une grille ne change donc jamais un entretien existant.
+
+Les indicateurs du tableau de bord (prix, engagement…) reposent sur les questions de la grille d'origine : ils ne comptent que les entretiens qui les contiennent.
+
 ## Documents
 
 Les documents sont des pages libres (comptes rendus, notes, procédures), partagées par toute l'équipe.
@@ -73,7 +82,7 @@ Le contenu est stocké en Markdown (table `documents`). Le menu « ⋯ » du doc
 
 ## Agents IA (MCP)
 
-L'app expose un serveur [MCP](https://modelcontextprotocol.io) sur `/api/mcp`. Un agent IA (Claude, etc.) peut y chercher, créer et suivre des prospects.
+L'app expose un serveur [MCP](https://modelcontextprotocol.io) sur `/api/mcp`. Un agent IA (Claude, etc.) peut y chercher, créer et suivre des prospects, lire les documents, et lire ou modifier les grilles d'entretien et les types d'établissement.
 
 1. Dans **Mon compte**, créez un jeton. Il n'est affiché qu'une fois.
 2. Branchez l'agent avec l'adresse `https://<votre-domaine>/api/mcp` et l'en-tête `Authorization: Bearer <jeton>`. Par exemple, avec Claude Code :
@@ -86,17 +95,23 @@ L'app expose un serveur [MCP](https://modelcontextprotocol.io) sur `/api/mcp`. U
 
 L'agent agit au nom du compte du jeton : ce qu'il crée est attribué à ce compte. Désactiver le compte ou révoquer le jeton coupe son accès.
 
-| Outil              | Rôle                                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `search_prospects` | Chercher par texte, statut ou responsable                                                                     |
-| `get_prospect`     | Fiche complète avec son historique                                                                            |
-| `create_prospect`  | Créer un prospect ; refusé si un prospect semblable existe (même nom et ville, même e-mail ou même téléphone) |
-| `update_prospect`  | Modifier des champs, changer le statut avec une raison                                                        |
-| `add_activity`     | Note, appel, e-mail, visite, rendez-vous, action à faire                                                      |
-| `list_actions`     | Actions et rendez-vous à venir                                                                                |
-| `list_team`        | Membres à qui confier un prospect                                                                             |
+| Outil                                                                                                             | Rôle                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `search_prospects`                                                                                                | Chercher par texte, statut ou responsable                                                                     |
+| `get_prospect`                                                                                                    | Fiche complète avec son historique                                                                            |
+| `create_prospect`                                                                                                 | Créer un prospect ; refusé si un prospect semblable existe (même nom et ville, même e-mail ou même téléphone) |
+| `update_prospect`                                                                                                 | Modifier des champs, changer le statut avec une raison                                                        |
+| `add_activity`                                                                                                    | Note, appel, e-mail, visite, rendez-vous, action à faire                                                      |
+| `list_actions`                                                                                                    | Actions et rendez-vous à venir                                                                                |
+| `list_team`                                                                                                       | Membres à qui confier un prospect                                                                             |
+| `list_documents`, `get_document`                                                                                  | Lister les documents, lire leur contenu en Markdown                                                           |
+| `list_establishment_types`, `create_establishment_type`, `update_establishment_type`, `delete_establishment_type` | Gérer les types d'établissement                                                                               |
+| `list_grids`, `get_grid`                                                                                          | Lire les grilles d'entretien (parties, questions, champs, débrief)                                            |
+| `create_grid`, `update_grid`, `delete_grid`                                                                       | Créer (vierge ou copie), modifier, supprimer une grille                                                       |
+| `create_section`, `update_section`, `add_shared_section`, `detach_section`                                        | Composer les parties d'une grille et ses blocs communs                                                        |
+| `save_question`, `delete_question`                                                                                | Ajouter, modifier ou supprimer une question                                                                   |
 
-Les outils appliquent les mêmes règles que l'interface : validation, historique des statuts, avancement automatique du pipeline. Il n'y a pas d'outil de suppression.
+Les outils appliquent les mêmes règles que l'interface : validation, historique des statuts, avancement automatique du pipeline. Les seules suppressions possibles concernent les grilles, leurs questions et les types d'établissement inutilisés.
 
 ## Déploiement (Docker et CloudPanel)
 

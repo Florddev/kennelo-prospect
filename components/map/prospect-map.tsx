@@ -30,19 +30,17 @@ import { StatusPin } from "@/components/map/status-pin"
 import { OwnerAvatar, OwnerName } from "@/components/owner-avatar"
 import { ProspectDrawer } from "@/components/pipeline/prospect-drawer"
 import { useStatusMoves } from "@/components/pipeline/use-status-moves"
-import { SEGMENT_ICONS } from "@/components/prospects/segment-icons"
+import { useEstablishmentTypes } from "@/components/prospects/establishment-types-provider"
 import { StatusBadge } from "@/components/prospects/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { formatDue } from "@/lib/format"
+import { gridIcons } from "@/lib/grid/icons"
 import { locatePending } from "@/lib/prospects/actions"
 import {
-  formatSegments,
-  PROSPECT_SEGMENTS,
   PROSPECT_STATUSES,
-  SEGMENT_LABELS,
   STATUS_META,
   type ProspectStatus,
 } from "@/lib/prospects/constants"
@@ -129,6 +127,7 @@ export function ProspectMap({
   focusId?: string
 }) {
   const { items, byId, move, lostDialog } = useStatusMoves(prospects)
+  const { types } = useEstablishmentTypes()
   const [filters, setFilters] = useState<MapFilters>(NO_MAP_FILTERS)
   const [selectedId, setSelectedId] = useState<string | null>(focusId ?? null)
   // Le contenu reste affiché pendant l'animation de fermeture
@@ -256,9 +255,9 @@ export function ProspectMap({
               status,
               count: byStatus.filter((p) => p.status === status).length,
             }))}
-            segmentCounts={PROSPECT_SEGMENTS.map((segment) => ({
-              segment,
-              count: bySegment.filter((p) => p.segments.includes(segment))
+            segmentCounts={types.map((type) => ({
+              segment: type.key,
+              count: bySegment.filter((p) => p.segments.includes(type.key))
                 .length,
             }))}
             filters={filters}
@@ -357,6 +356,7 @@ function SelectedCard({
   onClose: () => void
   onOpen: () => void
 }) {
+  const { format: formatSegments } = useEstablishmentTypes()
   const next = pendingActions(p.activities)[0]
   const destination = `${p.latitude},${p.longitude}`
 
@@ -460,12 +460,13 @@ function Legend({
 }: {
   statusCounts: { status: ProspectStatus; count: number }[]
   segmentCounts: {
-    segment: (typeof PROSPECT_SEGMENTS)[number]
+    segment: string
     count: number
   }[]
   filters: MapFilters
   onChange: (filters: MapFilters) => void
 }) {
+  const { types } = useEstablishmentTypes()
   const entry = (active: boolean, dimmed: boolean) =>
     cn(
       "flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-accent",
@@ -537,11 +538,15 @@ function Legend({
                 }
               >
                 <Icon
-                  icon={SEGMENT_ICONS[segment]}
+                  icon={
+                    gridIcons[
+                      types.find((t) => t.key === segment)?.icon ?? "PawPrint"
+                    ]
+                  }
                   className="size-3.5 shrink-0 text-muted-foreground"
                 />
                 <span className="flex-1 truncate">
-                  {SEGMENT_LABELS[segment]}
+                  {types.find((t) => t.key === segment)?.label ?? segment}
                 </span>
                 <span className="text-muted-foreground tabular-nums">
                   {count}

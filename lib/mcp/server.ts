@@ -16,7 +16,9 @@ Vous agissez au nom du compte qui a créé le jeton : vos ajouts lui sont attrib
 - Avant de créer un prospect, cherchez-le avec search_prospects : create_prospect refuse les doublons.
 - Renseignez au mieux ville, téléphone, site web, segments et source (web pour un annuaire ou Google Maps).
 - N'inventez aucune donnée : laissez vide ce que vous ne savez pas.
-- Les dates sont en heure de Paris, au format AAAA-MM-JJ.`
+- Les dates sont en heure de Paris, au format AAAA-MM-JJ.
+- Documents : list_documents puis get_document pour lire leur contenu (Markdown).
+- Grilles d'entretien : lisez la grille avec get_grid avant de la modifier, et prenez-la comme modèle de structure. Une partie partagée entre plusieurs grilles (sharedWith) est un bloc commun : la modifier change toutes ces grilles. Gardez l'id des questions existantes.`
 
 type Message = {
   jsonrpc?: unknown
@@ -48,7 +50,7 @@ const toolList = TOOLS.map((t) => {
     annotations: {
       title: t.title,
       readOnlyHint: t.readOnly ?? false,
-      destructiveHint: false,
+      destructiveHint: t.destructive ?? false,
       openWorldHint: false,
     },
   }

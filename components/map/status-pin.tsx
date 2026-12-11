@@ -1,8 +1,7 @@
+"use client"
+
 import { Icon } from "@/components/icon"
-import {
-  mainSegment,
-  SEGMENT_ICONS,
-} from "@/components/prospects/segment-icons"
+import { useEstablishmentTypes } from "@/components/prospects/establishment-types-provider"
 import {
   STATUS_META,
   type ProspectSegment,
@@ -25,6 +24,7 @@ export function StatusPin({
   size?: "sm" | "md" | "lg"
   className?: string
 }) {
+  const { iconOf } = useEstablishmentTypes()
   return (
     <span
       aria-hidden="true"
@@ -42,7 +42,7 @@ export function StatusPin({
     >
       {segments && size !== "sm" && (
         <Icon
-          icon={SEGMENT_ICONS[mainSegment(segments)]}
+          icon={iconOf(segments)}
           className={size === "lg" ? "size-3.5" : "size-3"}
           strokeWidth={2}
         />

@@ -14,7 +14,7 @@ import {
 
 import { db } from "@/lib/db"
 import { activities, prospects } from "@/lib/db/schema"
-import { getGrid } from "@/lib/grid"
+import { loadGridVersions } from "@/lib/grid/service"
 import { engagementLevel } from "@/lib/interviews/answers"
 
 import { PROSPECT_STATUSES, type ProspectStatus } from "./constants"
@@ -108,6 +108,10 @@ export async function listBoardProspects() {
     },
   })
 
+  const grids = await loadGridVersions(
+    rows.flatMap((r) => r.interviews.map((i) => i.gridVersion))
+  )
+
   // Les réponses d'entretien restent côté serveur : seul le niveau
   // d'engagement (partie 8 de la grille) est envoyé au tableau
   return rows.map(({ interviews, ...prospect }) => {
@@ -119,7 +123,7 @@ export async function listBoardProspects() {
       ...prospect,
       interview: latest ? { id: latest.id, status: latest.status } : null,
       engagement: rated
-        ? engagementLevel(getGrid(rated.gridVersion), rated.answers)
+        ? engagementLevel(grids.get(rated.gridVersion)!, rated.answers)
         : null,
     }
   })

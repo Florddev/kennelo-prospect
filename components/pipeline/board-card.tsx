@@ -23,7 +23,8 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Activity } from "@/lib/db/schema"
 import { formatDue } from "@/lib/format"
 import { toggleActivityDone } from "@/lib/prospects/actions"
-import { formatSegments, type ProspectStatus } from "@/lib/prospects/constants"
+import { useEstablishmentTypes } from "@/components/prospects/establishment-types-provider"
+import type { ProspectStatus } from "@/lib/prospects/constants"
 import { lastExchange, type FollowUp } from "@/lib/prospects/follow-up"
 import type { BoardProspect } from "@/lib/prospects/queries"
 import { cn } from "@/lib/utils"
@@ -53,6 +54,7 @@ export function BoardCard({
   onOpen,
   onMove,
 }: Props) {
+  const { format: formatSegments } = useEstablishmentTypes()
   const subtitle = [formatSegments(prospect.segments), prospect.city].filter(
     Boolean
   )

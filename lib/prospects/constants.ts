@@ -26,34 +26,8 @@ export const STATUS_META: Record<
   lost: { label: "Perdu", dot: "bg-red-500" },
 }
 
-export const PROSPECT_SEGMENTS = [
-  "pension",
-  "daycare",
-  "breeder",
-  "groomer",
-  "trainer",
-  "pet_sitter",
-  "shelter",
-  "other",
-] as const
-export type ProspectSegment = (typeof PROSPECT_SEGMENTS)[number]
-
-export const SEGMENT_LABELS: Record<ProspectSegment, string> = {
-  pension: "Pension",
-  daycare: "Garderie",
-  breeder: "Élevage",
-  groomer: "Toilettage",
-  trainer: "Éducation canine",
-  pet_sitter: "Pet-sitting",
-  shelter: "Refuge",
-  other: "Autre",
-}
-
-/** « Pension, Élevage », toujours dans l'ordre de la liste */
-export const formatSegments = (segments: readonly ProspectSegment[]) =>
-  PROSPECT_SEGMENTS.filter((s) => segments.includes(s))
-    .map((s) => SEGMENT_LABELS[s])
-    .join(", ")
+/** Clé d'un type d'établissement (table establishment_types) */
+export type ProspectSegment = string
 
 /**
  * Origine de la position sur la carte : saisie à la main, adresse trouvée,

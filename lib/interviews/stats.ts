@@ -1,4 +1,4 @@
-import { getGrid } from "@/lib/grid"
+import type { Grid } from "@/lib/grid"
 
 import { engagementLevel, type Answers } from "./answers"
 
@@ -7,7 +7,10 @@ export type Rate = { positive: number; total: number }
 
 // Indicateurs de faisabilité calculés sur les entretiens menés.
 // Les identifiants renvoient à la grille kennelo-v1.
-export function feasibilityStats(interviews: Conducted[]) {
+export function feasibilityStats(
+  interviews: Conducted[],
+  grids: Map<string, Grid>
+) {
   const rate = (
     questionId: string,
     fieldId: string,
@@ -29,7 +32,7 @@ export function feasibilityStats(interviews: Conducted[]) {
     Object.keys(i.answers).some((k) => k.startsWith("8."))
   )
   const levels = engaged.map((i) =>
-    engagementLevel(getGrid(i.gridVersion), i.answers)
+    engagementLevel(grids.get(i.gridVersion)!, i.answers)
   )
 
   const average = (values: number[]) =>

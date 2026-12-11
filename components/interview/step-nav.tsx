@@ -88,7 +88,7 @@ export function StepNav({
                       </span>
                     )}
                     <span className="w-7 shrink-0 font-mono text-xs text-muted-foreground">
-                      {q.id}
+                      {q.number ?? q.id}
                     </span>
                     <span className="truncate">
                       {q.client.kind === "figure" ? q.prompt : q.client.text}

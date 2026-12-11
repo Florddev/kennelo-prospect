@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/progress"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip"
-import { getGrid } from "@/lib/grid"
+import type { Grid } from "@/lib/grid"
 import {
   finishInterview,
   saveAnswers,
@@ -64,7 +64,6 @@ import { cn } from "@/lib/utils"
 type Props = {
   interview: {
     id: string
-    gridVersion: string
     status: InterviewStatus
     startedAt: Date | null
     currentStep: number
@@ -76,10 +75,11 @@ type Props = {
     contactName: string | null
     contactRole: string | null
   }
+  /** Grille figée de l'entretien */
+  grid: Grid
 }
 
-export function InterviewRunner({ interview, prospect }: Props) {
-  const grid = getGrid(interview.gridVersion)
+export function InterviewRunner({ interview, prospect, grid }: Props) {
   const steps = useMemo(() => buildSteps(grid), [grid])
   const plannedEnd = useMemo(() => plannedEndMinutes(grid), [grid])
 
@@ -343,7 +343,7 @@ export function InterviewRunner({ interview, prospect }: Props) {
                   </span>
                   {nextStep?.kind === "question" && (
                     <span className="hidden font-mono text-xs opacity-64 sm:inline">
-                      {nextStep.question.id}
+                      {nextStep.question.number ?? nextStep.question.id}
                     </span>
                   )}
                   <Icon icon={ArrowRight02Icon} />

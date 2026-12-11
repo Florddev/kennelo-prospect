@@ -8,8 +8,11 @@ import { z } from "zod"
 import { requireUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { activities, interviews, prospects } from "@/lib/db/schema"
-import { CURRENT_GRID } from "@/lib/grid"
-import { PROSPECT_SEGMENTS } from "@/lib/prospects/constants"
+import {
+  normalizeSegments,
+  pickGridFor,
+  snapshotGrid,
+} from "@/lib/grid/service"
 import { logStatusChange } from "@/lib/prospects/history"
 
 import { hasContent, type Answers, type TableRow } from "./answers"
@@ -22,11 +25,28 @@ function revalidateInterview(id: string, prospectId: string) {
   revalidatePath("/actions")
 }
 
-export async function createInterview(prospectId: string) {
+/**
+ * Démarre un entretien avec la grille du type du prospect (ou celle donnée),
+ * figée à son état du moment
+ */
+export async function createInterview(
+  prospectId: string,
+  // Utilisée aussi comme action de formulaire : le FormData est alors ignoré
+  gridId?: string | FormData
+) {
   await requireUser()
+  const prospect = await db.query.prospects.findFirst({
+    where: eq(prospects.id, prospectId),
+    columns: { segments: true },
+  })
+  if (!prospect) throw new Error("Prospect introuvable")
+  const chosen =
+    typeof gridId === "string" ? gridId : await pickGridFor(prospect.segments)
+  if (!chosen) throw new Error("Aucune grille d'entretien")
+  const gridVersion = await snapshotGrid(chosen)
   const [created] = await db
     .insert(interviews)
-    .values({ prospectId, gridVersion: CURRENT_GRID.version })
+    .values({ prospectId, gridVersion })
     .returning({ id: interviews.id })
   revalidatePath(`/prospects/${prospectId}`)
   redirect(`/run/${created.id}`)
@@ -191,7 +211,7 @@ export async function saveDebrief(id: string, debrief: Answers) {
     .where(eq(interviews.id, id))
 
   const chosen = [data[SIGNALS_KEY]?.segment].flat()
-  const segments = PROSPECT_SEGMENTS.filter((s) => chosen.includes(s))
+  const segments = await normalizeSegments(chosen.map(String))
   const advance = (PRE_DEBRIEF_STATUSES as readonly string[]).includes(
     prospect.status
   )

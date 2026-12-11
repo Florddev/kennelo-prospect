@@ -22,7 +22,7 @@ import {
   CardPanel,
 } from "@/components/ui/card"
 import type { Field } from "@/lib/grid"
-import { getGrid } from "@/lib/grid"
+import type { Grid } from "@/lib/grid"
 import { saveDebrief } from "@/lib/interviews/actions"
 import type {
   Answers,
@@ -33,19 +33,13 @@ import { CHECKLIST_KEY, SIGNALS_KEY } from "@/lib/interviews/debrief"
 
 type Props = {
   interviewId: string
-  gridVersion: string
+  grid: Grid
   initial: Answers
   /** Valeurs déduites de l'entretien, pour signaler ce qui est prérempli */
   prefill: QuestionAnswers
 }
 
-export function DebriefForm({
-  interviewId,
-  gridVersion,
-  initial,
-  prefill,
-}: Props) {
-  const grid = getGrid(gridVersion)
+export function DebriefForm({ interviewId, grid, initial, prefill }: Props) {
   const [debrief, setDebrief] = useState<Answers>(initial)
   const [pending, startTransition] = useTransition()
 

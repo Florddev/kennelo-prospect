@@ -1,5 +1,7 @@
 import type { GridIcon } from "./icons"
 
+export type { GridIcon }
+
 export type Option = {
   value: string
   label: string
@@ -60,8 +62,13 @@ export type ClientView =
   | { kind: "figure"; figure: string; caption?: string }
 
 export type Question = {
-  /** Numérotation de la grille papier : « 2.5 » */
+  /**
+   * Identifiant stable (10 caractères au plus) : les réponses y sont
+   * rattachées. Les grilles d'origine gardent leur numérotation (« 2.5 »).
+   */
   id: string
+  /** Numéro affiché (« 2.5 »), calculé d'après la place dans la grille */
+  number?: string
   /** Question à poser même si le temps manque */
   essential?: boolean
   /** Formulation orale, côté enquêteur */

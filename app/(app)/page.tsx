@@ -45,6 +45,7 @@ import {
   listConductedInterviews,
   listRecentInterviews,
 } from "@/lib/interviews/queries"
+import { loadGridVersions } from "@/lib/grid/service"
 import { feasibilityStats, type Rate } from "@/lib/interviews/stats"
 import {
   INTERVIEW_STATUS_META,
@@ -68,7 +69,10 @@ export default async function DashboardPage() {
   ])
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
   const overdue = actions.filter((a) => a.dueAt && isOverdue(a.dueAt)).length
-  const stats = feasibilityStats(conducted)
+  const stats = feasibilityStats(
+    conducted,
+    await loadGridVersions(conducted.map((i) => i.gridVersion))
+  )
 
   const newProspect = (
     <ProspectFormDialog render={<Button />}>

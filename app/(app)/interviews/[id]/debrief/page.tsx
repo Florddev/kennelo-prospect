@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 
 import { DebriefForm } from "@/components/interview/debrief-form"
 import { PageHeader, PageTitle } from "@/components/page-header"
-import { getGrid } from "@/lib/grid"
+import { getGridVersion } from "@/lib/grid/service"
 import { prefillSignals, SIGNALS_KEY } from "@/lib/interviews/debrief"
 import { getInterview } from "@/lib/interviews/queries"
 
@@ -18,7 +18,7 @@ export default async function DebriefPage({
   if (!interview) notFound()
 
   const { prospect, debrief } = interview
-  const grid = getGrid(interview.gridVersion)
+  const grid = await getGridVersion(interview.gridVersion)
   const prefill = prefillSignals(grid, interview.answers, prospect)
   // Ce qui a déjà été enregistré l'emporte sur les valeurs déduites
   const initial = {
@@ -43,7 +43,7 @@ export default async function DebriefPage({
         />
         <DebriefForm
           interviewId={interview.id}
-          gridVersion={interview.gridVersion}
+          grid={grid}
           initial={initial}
           prefill={prefill}
         />

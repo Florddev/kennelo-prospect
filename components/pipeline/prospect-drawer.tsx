@@ -28,7 +28,8 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer"
 import { createInterview } from "@/lib/interviews/actions"
-import { formatSegments, type ProspectStatus } from "@/lib/prospects/constants"
+import { useEstablishmentTypes } from "@/components/prospects/establishment-types-provider"
+import type { ProspectStatus } from "@/lib/prospects/constants"
 import { pendingActions } from "@/lib/prospects/follow-up"
 import type { BoardProspect } from "@/lib/prospects/queries"
 
@@ -64,6 +65,7 @@ function DrawerBody({
   prospect: BoardProspect
   onMove: (id: string, status: ProspectStatus) => void
 }) {
+  const { format: formatSegments } = useEstablishmentTypes()
   const tasks = pendingActions(prospect.activities)
   const history = prospect.activities.filter((a) => a.doneAt)
   const subtitle = [

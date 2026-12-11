@@ -49,14 +49,12 @@ import {
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { listProspectDocuments } from "@/lib/documents/queries"
 import { displayTitle } from "@/lib/documents/tree"
+import { formatSegments } from "@/lib/establishment-types"
 import { formatDate, formatDateTime, initials } from "@/lib/format"
+import { listEstablishmentTypes } from "@/lib/grid/service"
 import { createInterview } from "@/lib/interviews/actions"
 import { deleteProspect } from "@/lib/prospects/actions"
-import {
-  INTERVIEW_STATUS_META,
-  formatSegments,
-  SOURCE_LABELS,
-} from "@/lib/prospects/constants"
+import { INTERVIEW_STATUS_META, SOURCE_LABELS } from "@/lib/prospects/constants"
 import { getProspect, getProspectSummary } from "@/lib/prospects/queries"
 import { cn } from "@/lib/utils"
 
@@ -70,9 +68,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProspectPage({ params }: Props) {
   const prospect = await getProspect((await params).id)
   if (!prospect) notFound()
-  const [referrer, documents] = await Promise.all([
+  const [referrer, documents, types] = await Promise.all([
     prospect.referredById ? getProspectSummary(prospect.referredById) : null,
     listProspectDocuments(prospect.id),
+    listEstablishmentTypes(),
   ])
 
   const tasks = prospect.activities
@@ -114,7 +113,7 @@ export default async function ProspectPage({ params }: Props) {
           }
           title={prospect.establishment}
           description={
-            [formatSegments(prospect.segments), prospect.city]
+            [formatSegments(types, prospect.segments), prospect.city]
               .filter(Boolean)
               .join(" · ") || "Segments et ville à compléter"
           }
@@ -507,7 +506,7 @@ export default async function ProspectPage({ params }: Props) {
                       <OwnerName ownerId={prospect.ownerId} />
                     </dd>
                     <dt className="text-muted-foreground">Segments</dt>
-                    <dd>{formatSegments(prospect.segments) || "—"}</dd>
+                    <dd>{formatSegments(types, prospect.segments) || "—"}</dd>
                     <dt className="text-muted-foreground">Source</dt>
                     <dd>
                       {prospect.source ? SOURCE_LABELS[prospect.source] : "—"}
