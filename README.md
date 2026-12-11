@@ -62,7 +62,7 @@ Le serveur doit pouvoir joindre `data.geopf.fr`, et le navigateur `tiles.openfre
 ## Grilles d'entretien et types d'établissement
 
 - **Types d'établissement** (pension, toilettage…) : la page du même nom permet d'en ajouter, de les renommer, de changer leur icône et leur ordre. Un type utilisé par des prospects ne peut pas être supprimé.
-- **Grilles** : on peut en avoir plusieurs, chacune associée à un ou plusieurs types. Un entretien prend la grille du type du prospect, sinon la grille par défaut. Dans l'éditeur, on modifie, ajoute, déplace ou supprime les parties et les questions (champs de prise de notes, écran du prospect).
+- **Grilles** : on peut en avoir plusieurs, chacune associée à un ou plusieurs types. Une grille sans type est générale. Au lancement d'un entretien, on coche les grilles à combiner : les grilles générales et celles des activités du prospect sont cochées d'office (à défaut, la grille par défaut). Les blocs communs ne sont posés qu'une fois, les parties propres à chaque grille s'insèrent avant le bloc commun qui les suit (sinon avant la présentation de Kennelo), et l'ensemble est figé pour l'entretien. Dans l'éditeur, on modifie, ajoute, déplace ou supprime les parties et les questions (champs de prise de notes, écran du prospect).
 - **Blocs communs** : une partie peut figurer dans plusieurs grilles (« Ajouter un bloc commun », ou copie d'une grille). La modifier la modifie partout ; « Détacher » en fait une copie propre à une grille.
 - **Entretiens déjà menés** : chaque entretien fige la grille à son démarrage. Modifier une grille ne change donc jamais un entretien existant.
 
@@ -110,6 +110,7 @@ L'agent agit au nom du compte du jeton : ce qu'il crée est attribué à ce comp
 | `create_grid`, `update_grid`, `delete_grid`                                                                       | Créer (vierge ou copie), modifier, supprimer une grille                                                       |
 | `create_section`, `update_section`, `add_shared_section`, `detach_section`                                        | Composer les parties d'une grille et ses blocs communs                                                        |
 | `save_question`, `delete_question`                                                                                | Ajouter, modifier ou supprimer une question                                                                   |
+| `suggest_interview_grids`, `preview_interview`, `start_interview`                                                 | Choisir et combiner des grilles pour l'entretien d'un prospect, en voir le résultat, préparer l'entretien     |
 
 Les outils appliquent les mêmes règles que l'interface : validation, historique des statuts, avancement automatique du pipeline. Les seules suppressions possibles concernent les grilles, leurs questions et les types d'établissement inutilisés.
 

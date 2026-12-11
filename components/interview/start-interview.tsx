@@ -5,6 +5,7 @@ import { useState, useTransition } from "react"
 
 import { Icon } from "@/components/icon"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogClose,
@@ -15,6 +16,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { toastManager } from "@/components/ui/toast"
 import type { GridChoice } from "@/lib/grid/service"
 import {
   createInterview,
@@ -22,8 +24,8 @@ import {
 } from "@/lib/interviews/actions"
 
 /**
- * Lance un entretien. Si plusieurs grilles correspondent aux types du
- * prospect, demande laquelle utiliser. Afficher `dialog` hors d'un menu.
+ * Lance un entretien : demande quelles grilles combiner (celles suggérées
+ * pour le prospect sont cochées). Afficher `dialog` hors d'un menu.
  */
 export function useStartInterview() {
   const [pending, startTransition] = useTransition()
@@ -31,13 +33,23 @@ export function useStartInterview() {
     prospectId: string
     grids: GridChoice[]
   } | null>(null)
+  const [selected, setSelected] = useState<string[]>([])
 
   const start = (prospectId: string) =>
     startTransition(async () => {
       const grids = await listInterviewGridChoices(prospectId)
-      if (grids.length > 1) setChoice({ prospectId, grids })
-      else await createInterview(prospectId, grids[0]?.id)
+      if (grids.length === 1) return launch(prospectId, [grids[0].id])
+      setSelected(grids.filter((g) => g.suggested).map((g) => g.id))
+      setChoice({ prospectId, grids })
     })
+
+  async function launch(prospectId: string, gridIds: string[]) {
+    const result = await createInterview(prospectId, gridIds)
+    if (result) toastManager.add({ type: "error", title: result.message })
+  }
+
+  const toggle = (id: string, on: boolean) =>
+    setSelected((ids) => (on ? [...ids, id] : ids.filter((x) => x !== id)))
 
   const dialog = (
     <Dialog
@@ -48,37 +60,55 @@ export function useStartInterview() {
         <DialogHeader>
           <DialogTitle>Quel entretien mener ?</DialogTitle>
           <DialogDescription>
-            Ce prospect a plusieurs activités : choisissez la grille
-            d&apos;entretien.
+            Les grilles cochées sont combinées en un seul entretien ; leurs
+            blocs communs ne sont posés qu&apos;une fois.
           </DialogDescription>
         </DialogHeader>
-        <DialogPanel className="flex flex-col gap-2">
+        <DialogPanel className="flex flex-col gap-1">
           {choice?.grids.map((grid) => (
-            <Button
+            <label
               key={grid.id}
-              variant="outline"
-              className="h-auto justify-start py-2.5 text-left"
-              disabled={pending}
-              onClick={() =>
-                startTransition(async () => {
-                  await createInterview(choice.prospectId, grid.id)
-                })
-              }
+              className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-accent/50"
             >
-              <Icon icon={CheckListIcon} />
-              <span className="flex flex-col">
+              <Checkbox
+                className="mt-0.5"
+                checked={selected.includes(grid.id)}
+                onCheckedChange={(on) => toggle(grid.id, on)}
+              />
+              <span className="flex flex-col text-sm">
                 {grid.title}
-                {grid.types.length > 0 && (
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {grid.types.join(", ")}
-                  </span>
-                )}
+                <span className="text-xs text-muted-foreground">
+                  {grid.types.length > 0
+                    ? grid.types.join(", ")
+                    : grid.general
+                      ? "Générale"
+                      : "Autres activités"}
+                </span>
               </span>
-            </Button>
+            </label>
           ))}
         </DialogPanel>
         <DialogFooter>
           <DialogClose render={<Button variant="ghost" />}>Annuler</DialogClose>
+          <Button
+            loading={pending}
+            disabled={selected.length === 0}
+            onClick={() =>
+              choice &&
+              startTransition(() =>
+                launch(
+                  choice.prospectId,
+                  // Dans l'ordre de la liste : générales d'abord
+                  choice.grids
+                    .map((g) => g.id)
+                    .filter((id) => selected.includes(id))
+                )
+              )
+            }
+          >
+            <Icon icon={CheckListIcon} />
+            Lancer l&apos;entretien
+          </Button>
         </DialogFooter>
       </DialogPopup>
     </Dialog>

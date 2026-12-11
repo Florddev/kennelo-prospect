@@ -329,10 +329,10 @@ export async function resolveGrid(id: string) {
 
 // ─── Versions figées (entretiens) ────────────────────────────────────────
 
-/** Grille à utiliser pour un prospect : celle de son type, sinon par défaut */
 /**
- * Grilles proposées pour un prospect : celles associées à ses types, dans
- * l'ordre de ses types ; à défaut, la grille par défaut
+ * Grilles proposables pour un entretien avec ce prospect. Sont suggérées
+ * celles de ses types et les grilles générales (sans type) ; à défaut, la
+ * grille par défaut. Les suggérées viennent en premier, dans l'ordre des types.
  */
 export async function gridChoicesFor(segments: readonly string[]) {
   const [grids, types] = await Promise.all([
@@ -348,14 +348,24 @@ export async function gridChoicesFor(segments: readonly string[]) {
     listEstablishmentTypes(),
   ])
   const keys = types.map((t) => t.key).filter((k) => segments.includes(k))
+  const general = grids.filter((g) => g.typeKeys.length === 0)
   const matching = keys.flatMap((key) =>
     grids.filter((g) => g.typeKeys.includes(key))
   )
-  const choices = [...new Map(matching.map((g) => [g.id, g])).values()]
-  const fallback = grids.find((g) => g.isDefault) ?? grids[0]
-  return (choices.length ? choices : fallback ? [fallback] : []).map((g) => ({
+  let suggested = [...general, ...matching]
+  if (suggested.length === 0) {
+    const fallback = grids.find((g) => g.isDefault) ?? grids[0]
+    suggested = fallback ? [fallback] : []
+  }
+  const ordered = [
+    ...new Map([...suggested, ...grids].map((g) => [g.id, g])).values(),
+  ]
+  const suggestedIds = new Set(suggested.map((g) => g.id))
+  return ordered.map((g) => ({
     id: g.id,
     title: g.title,
+    suggested: suggestedIds.has(g.id),
+    general: g.typeKeys.length === 0,
     // Types du prospect auxquels la grille correspond
     types: types
       .filter((t) => keys.includes(t.key) && g.typeKeys.includes(t.key))
@@ -365,18 +375,149 @@ export async function gridChoicesFor(segments: readonly string[]) {
 
 export type GridChoice = Awaited<ReturnType<typeof gridChoicesFor>>[number]
 
-/** Grille à utiliser pour un prospect quand on ne demande pas : la première proposée */
-export async function pickGridFor(segments: readonly string[]) {
-  return (await gridChoicesFor(segments))[0]?.id ?? null
+/** Grilles à utiliser pour un prospect quand on ne demande pas : les suggérées */
+export async function suggestedGridsFor(segments: readonly string[]) {
+  return (await gridChoicesFor(segments))
+    .filter((g) => g.suggested)
+    .map((g) => g.id)
 }
 
-/** Fige la grille au début d'un entretien ; une grille inchangée réutilise sa version */
-export async function snapshotGrid(gridId: string) {
-  const grid = await db.query.interviewGrids.findFirst({
-    where: eq(interviewGrids.id, gridId),
-  })
-  if (!grid) throw new GridError("Grille introuvable")
-  const data = buildGrid(grid, sectionsOf(db, gridId))
+/** Remplace dans une référence « question.champ » l'id de question renommé */
+function remapRef(ref: string, renamed: Map<string, string>) {
+  const dot = ref.indexOf(".")
+  const head = dot < 0 ? ref : ref.slice(0, dot)
+  const id = renamed.get(head)
+  return id ? id + ref.slice(head.length) : ref
+}
+
+function uniqueBy<T>(items: T[], key: (item: T) => string) {
+  return [...new Map(items.map((item) => [key(item), item])).values()]
+}
+
+/**
+ * Assemble plusieurs grilles en une seule : les blocs communs n'apparaissent
+ * qu'une fois, et les parties propres à chaque grille s'insèrent avant le
+ * bloc commun qui les suit, sinon avant la présentation du produit. Une question
+ * dont l'id est déjà pris par une autre grille est renommée.
+ */
+function combineGrids(rows: InterviewGrid[]): {
+  grid: InterviewGrid
+  sections: LinkedSection[]
+} {
+  if (rows.length === 1)
+    return { grid: rows[0], sections: sectionsOf(db, rows[0].id) }
+
+  const merged: LinkedSection[] = []
+  const taken = new Set<string>()
+  const highlights: string[] = []
+  const items: InterviewGrid["debrief"]["items"] = []
+  const signals: InterviewGrid["debrief"]["signals"] = []
+
+  for (const row of rows) {
+    const sections = sectionsOf(db, row.id)
+    const renamed = new Map<string, string>()
+    sections.forEach((section, index) => {
+      if (merged.some((s) => s.id === section.id)) return
+      const questions = section.questions.map((q) => {
+        if (!taken.has(q.id)) {
+          taken.add(q.id)
+          return q
+        }
+        let n = 2
+        let id: string
+        do id = `${q.id.slice(0, 7)}-${n++}`
+        while (taken.has(id))
+        taken.add(id)
+        renamed.set(q.id, id)
+        return { ...q, id }
+      })
+      const next = sections
+        .slice(index + 1)
+        .find((s) => merged.some((m) => m.id === s.id))
+      // Sans bloc commun après elle, une partie de découverte se place
+      // avant la présentation du produit, pas après la conclusion
+      const discovery = !sections
+        .slice(0, index + 1)
+        .some((s) => s.revealsProduct)
+      const at = next
+        ? merged.findIndex((m) => m.id === next.id)
+        : discovery
+          ? merged.findIndex((m) => m.revealsProduct)
+          : -1
+      merged.splice(at < 0 ? merged.length : at, 0, { ...section, questions })
+    })
+    highlights.push(...row.highlights.map((ref) => remapRef(ref, renamed)))
+    items.push(...row.debrief.items)
+    signals.push(
+      ...row.debrief.signals.map((signal) =>
+        signal.prefill?.kind === "answer"
+          ? {
+              ...signal,
+              prefill: {
+                ...signal.prefill,
+                from: remapRef(signal.prefill.from, renamed),
+              },
+            }
+          : signal
+      )
+    )
+  }
+
+  const [first] = rows
+  return {
+    grid: {
+      ...first,
+      id: rows.map((r) => r.id).join("+"),
+      title: rows.map((r) => r.title).join(" + "),
+      rules: [...new Set(rows.flatMap((r) => r.rules))],
+      highlights: [...new Set(highlights)],
+      debrief: {
+        ...first.debrief,
+        items: uniqueBy(items, (i) => i.id),
+        signals: uniqueBy(signals, (s) => s.id),
+        checklist: uniqueBy(
+          rows.flatMap((r) => r.debrief.checklist),
+          (o) => o.value
+        ),
+      },
+    },
+    sections: merged,
+  }
+}
+
+async function loadGridRows(gridIds: readonly string[]) {
+  const ids = [...new Set(gridIds)]
+  if (ids.length === 0) throw new GridError("Choisissez au moins une grille")
+  const rows = await db
+    .select()
+    .from(interviewGrids)
+    .where(inArray(interviewGrids.id, ids))
+  const byId = new Map(rows.map((r) => [r.id, r]))
+  const missing = ids.filter((id) => !byId.has(id))
+  if (missing.length)
+    throw new GridError(`Grille introuvable : ${missing.join(", ")}`)
+  return ids.map((id) => byId.get(id)!)
+}
+
+/** Grille d'entretien obtenue en combinant ces grilles (aperçu, non figée) */
+export async function resolveCombinedGrid(gridIds: readonly string[]) {
+  const { grid, sections } = combineGrids(await loadGridRows(gridIds))
+  return withTypeOptions(
+    buildGrid(grid, sections),
+    await listEstablishmentTypes()
+  )
+}
+
+/**
+ * Fige au début d'un entretien la grille, ou la combinaison de grilles ;
+ * un contenu inchangé réutilise sa version
+ */
+export async function snapshotGrid(gridIds: string | readonly string[]) {
+  const rows = await loadGridRows(
+    typeof gridIds === "string" ? [gridIds] : gridIds
+  )
+  const { grid, sections } = combineGrids(rows)
+  const data = buildGrid(grid, sections)
   const hash = createHash("sha256").update(JSON.stringify(data)).digest("hex")
   const existing = await db.query.gridVersions.findFirst({
     where: eq(gridVersions.hash, hash),
@@ -385,7 +526,7 @@ export async function snapshotGrid(gridId: string) {
   if (existing) return existing.id
   const [created] = await db
     .insert(gridVersions)
-    .values({ gridId, hash, data })
+    .values({ gridId: rows[0].id, hash, data })
     .returning({ id: gridVersions.id })
   return created.id
 }

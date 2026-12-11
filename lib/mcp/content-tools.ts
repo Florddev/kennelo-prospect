@@ -25,16 +25,23 @@ import {
   deleteQuestion,
   detachSection,
   getGridDetail,
+  gridChoicesFor,
   GridError,
   linkSection,
   listEstablishmentTypes,
   listGrids,
+  resolveCombinedGrid,
   saveQuestion,
   setGridSections,
   updateEstablishmentType,
   updateGrid,
   updateSection,
 } from "@/lib/grid/service"
+
+import { db } from "@/lib/db"
+import { prospects } from "@/lib/db/schema"
+import { startInterview } from "@/lib/interviews/start"
+import { eq } from "drizzle-orm"
 
 import { tool, ToolError } from "./tool"
 
@@ -203,7 +210,7 @@ export const CONTENT_TOOLS = [
     name: "list_grids",
     title: "Lister les grilles d'entretien",
     description:
-      "Grilles d'entretien, avec leurs types d'établissement associés. La grille d'un entretien est celle du type du prospect, sinon la grille par défaut.",
+      "Grilles d'entretien, avec leurs types d'établissement associés (aucun type = grille générale, proposée à tous). Un entretien peut combiner plusieurs grilles.",
     readOnly: true,
     input: z.object({}),
     async run(_args, { origin }) {
@@ -311,6 +318,67 @@ export const CONTENT_TOOLS = [
       await guard(() => deleteGrid(id))
       revalidateGrids()
       return { deleted: id }
+    },
+  }),
+
+  // ─── Entretiens multi-grilles ──────────────────────────────────────────
+  tool({
+    name: "suggest_interview_grids",
+    title: "Grilles proposées pour l'entretien d'un prospect",
+    description:
+      "Grilles proposables pour un entretien avec ce prospect. suggested = cochée par défaut (grilles générales et celles de ses types ; à défaut, la grille par défaut).",
+    readOnly: true,
+    input: z.object({ prospectId: z.string() }),
+    async run({ prospectId }) {
+      const prospect = await db.query.prospects.findFirst({
+        where: eq(prospects.id, prospectId),
+        columns: { segments: true },
+      })
+      if (!prospect) throw new ToolError("Prospect introuvable")
+      return gridChoicesFor(prospect.segments)
+    },
+  }),
+
+  tool({
+    name: "preview_interview",
+    title: "Aperçu d'un entretien combinant des grilles",
+    description:
+      "Grille obtenue en combinant ces grilles, dans cet ordre : blocs communs posés une fois, parties propres à chaque grille insérées avant le bloc commun qui les suit (sinon avant la partie qui révèle le produit), questions numérotées. Rien n'est créé.",
+    readOnly: true,
+    input: z.object({ gridIds: z.array(z.string()).min(1) }),
+    async run({ gridIds }) {
+      const grid = await guard(() => resolveCombinedGrid(gridIds))
+      return {
+        title: grid.title,
+        durationMin: grid.durationMin,
+        sections: grid.sections.map((s) => ({
+          id: s.id,
+          number: s.number,
+          title: s.title,
+          durationMin: s.durationMin,
+          questions: s.questions.map((q) => ({
+            id: q.id,
+            number: q.number,
+            prompt: q.prompt,
+          })),
+        })),
+      }
+    },
+  }),
+
+  tool({
+    name: "start_interview",
+    title: "Préparer un entretien",
+    description:
+      "Crée un entretien (brouillon) pour un prospect avec une ou plusieurs grilles combinées, figées à leur état actuel. Sans gridIds : les grilles suggérées (voir suggest_interview_grids). Renvoie le lien pour le mener.",
+    input: z.object({
+      prospectId: z.string(),
+      gridIds: z.array(z.string()).optional(),
+    }),
+    async run({ prospectId, gridIds }, { origin }) {
+      const { id } = await guard(() => startInterview(prospectId, gridIds))
+      revalidatePath(`/prospects/${prospectId}`)
+      return { id, url: `${origin}/run/${id}` }
     },
   }),
 

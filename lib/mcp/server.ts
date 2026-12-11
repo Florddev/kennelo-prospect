@@ -18,7 +18,7 @@ Vous agissez au nom du compte qui a créé le jeton : vos ajouts lui sont attrib
 - N'inventez aucune donnée : laissez vide ce que vous ne savez pas.
 - Les dates sont en heure de Paris, au format AAAA-MM-JJ.
 - Documents : list_documents puis get_document pour lire leur contenu (Markdown).
-- Grilles d'entretien : lisez la grille avec get_grid avant de la modifier, et prenez-la comme modèle de structure. Une partie partagée entre plusieurs grilles (sharedWith) est un bloc commun : la modifier change toutes ces grilles. Gardez l'id des questions existantes.`
+- Grilles d'entretien : lisez la grille avec get_grid avant de la modifier, et prenez-la comme modèle de structure. Une partie partagée entre plusieurs grilles (sharedWith) est un bloc commun : la modifier change toutes ces grilles. Gardez l'id des questions existantes. Un entretien peut combiner plusieurs grilles (une générale + celles des activités du prospect) : suggest_interview_grids, preview_interview puis start_interview.`
 
 type Message = {
   jsonrpc?: unknown

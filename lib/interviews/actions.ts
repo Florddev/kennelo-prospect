@@ -10,14 +10,14 @@ import { db } from "@/lib/db"
 import { activities, interviews, prospects } from "@/lib/db/schema"
 import {
   gridChoicesFor,
+  GridError,
   normalizeSegments,
-  pickGridFor,
-  snapshotGrid,
 } from "@/lib/grid/service"
 import { logStatusChange } from "@/lib/prospects/history"
 
 import { hasContent, type Answers, type TableRow } from "./answers"
 import { SIGNALS_KEY } from "./debrief"
+import { startInterview as createInterviewRecord } from "./start"
 
 function revalidateInterview(id: string, prospectId: string) {
   revalidatePath(`/interviews/${id}`)
@@ -26,7 +26,7 @@ function revalidateInterview(id: string, prospectId: string) {
   revalidatePath("/actions")
 }
 
-/** Grilles proposées pour l'entretien d'un prospect (plusieurs : on demande) */
+/** Grilles proposables pour l'entretien d'un prospect, les suggérées en tête */
 export async function listInterviewGridChoices(prospectId: string) {
   await requireUser()
   const prospect = await db.query.prospects.findFirst({
@@ -38,30 +38,27 @@ export async function listInterviewGridChoices(prospectId: string) {
 }
 
 /**
- * Démarre un entretien avec la grille du type du prospect (ou celle donnée),
- * figée à son état du moment
+ * Démarre un entretien avec ces grilles combinées (sans grilles : celles
+ * suggérées pour le prospect). Ne revient qu'en cas d'erreur.
  */
 export async function createInterview(
   prospectId: string,
   // Utilisée aussi comme action de formulaire : le FormData est alors ignoré
-  gridId?: string | FormData
+  gridIds?: string[] | FormData
 ) {
   await requireUser()
-  const prospect = await db.query.prospects.findFirst({
-    where: eq(prospects.id, prospectId),
-    columns: { segments: true },
-  })
-  if (!prospect) throw new Error("Prospect introuvable")
-  const chosen =
-    typeof gridId === "string" ? gridId : await pickGridFor(prospect.segments)
-  if (!chosen) throw new Error("Aucune grille d'entretien")
-  const gridVersion = await snapshotGrid(chosen)
-  const [created] = await db
-    .insert(interviews)
-    .values({ prospectId, gridVersion })
-    .returning({ id: interviews.id })
+  let id: string
+  try {
+    ;({ id } = await createInterviewRecord(
+      prospectId,
+      Array.isArray(gridIds) ? gridIds : undefined
+    ))
+  } catch (error) {
+    if (error instanceof GridError) return { message: error.message }
+    throw error
+  }
   revalidatePath(`/prospects/${prospectId}`)
-  redirect(`/run/${created.id}`)
+  redirect(`/run/${id}`)
 }
 
 const batchSchema = z.record(
