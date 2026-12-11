@@ -83,7 +83,9 @@ export function QuestionStep({ step, answers, onChange, onNext }: Props) {
             <Icon icon={sectionIcon} />
             Partie {section.number} · {section.title}
           </Badge>
-          <span className="font-mono text-xs">Q{question.id}</span>
+          <span className="font-mono text-xs">
+            Q{question.number ?? question.id}
+          </span>
           {question.essential && (
             <Badge variant="warning">
               <Icon icon={StarIcon} className="fill-current" />

@@ -2,14 +2,12 @@
 import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 
-import type { CurrentUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { manualCoordinates } from "@/lib/geo/coordinates"
 import { users, type Prospect } from "@/lib/db/schema"
 import {
   ACTIVITY_OUTCOMES,
   ACTIVITY_TYPES,
-  PROSPECT_SEGMENTS,
   PROSPECT_SOURCES,
   PROSPECT_STATUSES,
 } from "@/lib/prospects/constants"
@@ -31,22 +29,10 @@ import {
 } from "@/lib/prospects/validation"
 import { listTeamMembers } from "@/lib/users/queries"
 
-export type ToolContext = { user: CurrentUser; origin: string }
+import { CONTENT_TOOLS } from "./content-tools"
+import { tool, ToolError, type Tool } from "./tool"
 
-/** Erreur montrée à l'agent, qui peut corriger et réessayer */
-export class ToolError extends Error {}
-
-type Tool<S extends z.ZodObject = z.ZodObject> = {
-  name: string
-  title: string
-  description: string
-  input: S
-  readOnly?: boolean
-  run: (args: z.infer<S>, ctx: ToolContext) => Promise<unknown>
-}
-
-const tool = <S extends z.ZodObject>(t: Tool<S>) => t as unknown as Tool
-
+export { ToolError, type ToolContext } from "./tool"
 const text = (description: string) =>
   z.string().optional().describe(description)
 
@@ -70,10 +56,10 @@ const prospectFields = {
       "Origine du contact : referral (recommandation), field (terrain), cold_call, web (internet, annuaire), event, network, other"
     ),
   segments: z
-    .array(z.enum(PROSPECT_SEGMENTS))
+    .array(z.string())
     .optional()
     .describe(
-      "Activités : pension, daycare (garderie), breeder (élevage), groomer (toilettage), trainer (éducation canine), pet_sitter, shelter (refuge), other"
+      "Types d'établissement : leurs clés, données par list_establishment_types (pension, groomer…)"
     ),
   status: z
     .enum(PROSPECT_STATUSES)
@@ -406,4 +392,5 @@ export const TOOLS: Tool[] = [
         .map((m) => ({ name: m.name, email: m.email, you: m.id === user.id }))
     },
   }),
+  ...CONTENT_TOOLS,
 ]

@@ -4,6 +4,7 @@ import { and, eq, or, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
 import { db } from "@/lib/db"
+import { normalizeSegments } from "@/lib/grid/service"
 import { activities, prospects, users } from "@/lib/db/schema"
 import { daysFromNow, toDateInput } from "@/lib/format"
 
@@ -43,12 +44,21 @@ async function ownerError(ownerId: string | null) {
   return owner ? null : { ownerId: "Responsable introuvable" }
 }
 
+async function segmentsError(segments: string[]) {
+  const known = await normalizeSegments(segments)
+  return known.length === new Set(segments).size
+    ? null
+    : { segments: "Type d'établissement inconnu" }
+}
+
 export async function insertProspect({
   coordinates,
   ...data
 }: ProspectInput): Promise<ServiceResult> {
-  const errors = await ownerError(data.ownerId)
+  const errors =
+    (await ownerError(data.ownerId)) ?? (await segmentsError(data.segments))
   if (errors) return { ok: false, errors }
+  data.segments = await normalizeSegments(data.segments)
 
   const [created] = await db
     .insert(prospects)
@@ -78,8 +88,11 @@ export async function editProspect(
   if (!current) return { ok: false, message: "Prospect introuvable" }
   // Un responsable désactivé depuis peut rester tant qu'on n'y touche pas
   const errors =
-    data.ownerId !== current.ownerId ? await ownerError(data.ownerId) : null
+    (data.ownerId !== current.ownerId
+      ? await ownerError(data.ownerId)
+      : null) ?? (await segmentsError(data.segments))
   if (errors) return { ok: false, errors }
+  data.segments = await normalizeSegments(data.segments)
 
   await db
     .update(prospects)

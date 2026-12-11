@@ -53,7 +53,8 @@ import {
 } from "@/components/ui/meter"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { formatDateTime } from "@/lib/format"
-import { getGrid, type Field, type Question } from "@/lib/grid"
+import type { Field, Question } from "@/lib/grid"
+import { getGridVersion } from "@/lib/grid/service"
 import { deleteInterview } from "@/lib/interviews/actions"
 import {
   answerFields,
@@ -86,7 +87,7 @@ export default async function InterviewRecapPage({ params }: Props) {
   if (!interview) notFound()
 
   const { prospect, answers } = interview
-  const grid = getGrid(interview.gridVersion)
+  const grid = await getGridVersion(interview.gridVersion)
   const status = INTERVIEW_STATUS_META[interview.status]
   const date = interview.startedAt ?? interview.createdAt
   const minutes =
@@ -275,7 +276,7 @@ export default async function InterviewRecapPage({ params }: Props) {
                           >
                             <dt className="text-xs text-muted-foreground">
                               <span className="me-1.5 font-mono">
-                                {question.id}
+                                {question.number ?? question.id}
                               </span>
                               {fieldTitle(question, field)}
                             </dt>
@@ -378,7 +379,7 @@ export default async function InterviewRecapPage({ params }: Props) {
                           </blockquote>
                           <figcaption className="text-xs text-muted-foreground">
                             <span className="me-1.5 font-mono">
-                              {question.id}
+                              {question.number ?? question.id}
                             </span>
                             {question.prompt}
                           </figcaption>

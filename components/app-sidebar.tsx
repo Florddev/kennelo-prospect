@@ -8,6 +8,7 @@ import {
   Logout01Icon,
   MapsLocation01Icon,
   PawPrintIcon,
+  Store01Icon,
   TaskDaily01Icon,
   UserGroupIcon,
   UserMultiple02Icon,
@@ -76,7 +77,12 @@ export function AppSidebar({ counts }: { counts: Counts }) {
   ]
   const outils = [
     { href: "/documents", label: "Documents", icon: Files01Icon },
-    { href: "/grille", label: "Grille d'entretien", icon: CheckListIcon },
+    { href: "/grille", label: "Grilles d'entretien", icon: CheckListIcon },
+    {
+      href: "/types-etablissement",
+      label: "Types d'établissement",
+      icon: Store01Icon,
+    },
     ...(me.role === "admin"
       ? [
           {

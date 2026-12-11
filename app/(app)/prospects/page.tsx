@@ -35,7 +35,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatDue, initials, isOverdue } from "@/lib/format"
-import { formatSegments } from "@/lib/prospects/constants"
+import { formatSegments } from "@/lib/establishment-types"
+import { listEstablishmentTypes } from "@/lib/grid/service"
 import {
   countProspectsByStatus,
   isProspectStatus,
@@ -53,9 +54,10 @@ export default async function ProspectsPage({
   const q = params.q?.trim() || undefined
   const status = isProspectStatus(params.status) ? params.status : undefined
 
-  const [rows, counts] = await Promise.all([
+  const [rows, counts, types] = await Promise.all([
     listProspects({ q, status }),
     countProspectsByStatus(),
+    listEstablishmentTypes(),
   ])
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
 
@@ -162,7 +164,7 @@ export default async function ProspectsPage({
                                   {p.establishment}
                                 </Link>
                                 <span className="truncate text-xs text-muted-foreground">
-                                  {[formatSegments(p.segments), p.city]
+                                  {[formatSegments(types, p.segments), p.city]
                                     .filter(Boolean)
                                     .join(" · ") || "—"}
                                 </span>

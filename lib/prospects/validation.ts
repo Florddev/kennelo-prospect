@@ -5,7 +5,6 @@ import { parseCoordinates } from "@/lib/geo/coordinates"
 import {
   ACTIVITY_OUTCOMES,
   ACTIVITY_TYPES,
-  PROSPECT_SEGMENTS,
   PROSPECT_SOURCES,
   PROSPECT_STATUSES,
   TYPE_OUTCOMES,
@@ -61,7 +60,8 @@ export const prospectSchema = z.object({
       return z.NEVER
     }),
   source: optionalEnum(PROSPECT_SOURCES),
-  segments: z.array(z.enum(PROSPECT_SEGMENTS)),
+  // Clés des types d'établissement, vérifiées par le service
+  segments: z.array(z.string().trim().min(1).max(40)).max(20),
   status: z.enum(PROSPECT_STATUSES),
   notes: optionalText(5000),
   // Membre qui suit le prospect ; vide = personne

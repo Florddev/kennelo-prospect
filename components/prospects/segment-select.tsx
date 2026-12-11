@@ -1,3 +1,5 @@
+"use client"
+
 import {
   Select,
   SelectItem,
@@ -5,12 +7,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  formatSegments,
-  PROSPECT_SEGMENTS,
-  SEGMENT_LABELS,
-  type ProspectSegment,
-} from "@/lib/prospects/constants"
+import type { ProspectSegment } from "@/lib/prospects/constants"
+
+import { useEstablishmentTypes } from "./establishment-types-provider"
 
 type Props = {
   name?: string
@@ -29,19 +28,19 @@ export function SegmentSelect({
   "aria-label": ariaLabel,
   ...props
 }: Props) {
+  const { types, format } = useEstablishmentTypes()
+  const items = Object.fromEntries(types.map((t) => [t.key, t.label]))
   return (
-    <Select multiple items={SEGMENT_LABELS} {...props}>
+    <Select multiple items={items} {...props}>
       <SelectTrigger className={className} aria-label={ariaLabel}>
         <SelectValue>
-          {(segments: ProspectSegment[]) =>
-            formatSegments(segments) || placeholder
-          }
+          {(segments: ProspectSegment[]) => format(segments) || placeholder}
         </SelectValue>
       </SelectTrigger>
       <SelectPopup alignItemWithTrigger={false}>
-        {PROSPECT_SEGMENTS.map((segment) => (
-          <SelectItem key={segment} value={segment}>
-            {SEGMENT_LABELS[segment]}
+        {types.map((type) => (
+          <SelectItem key={type.key} value={type.key}>
+            {type.label}
           </SelectItem>
         ))}
       </SelectPopup>

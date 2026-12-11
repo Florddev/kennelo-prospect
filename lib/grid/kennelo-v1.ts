@@ -1,5 +1,3 @@
-import { PROSPECT_SEGMENTS, SEGMENT_LABELS } from "@/lib/prospects/constants"
-
 import type { Grid, Option, Tile } from "./types"
 
 const YES_NO: Option[] = [
@@ -17,6 +15,7 @@ const KENNELO_FEATURES: Tile[] = [
   { label: "Factures", icon: "Receipt" },
 ]
 
+/** Grille d'origine : sert à amorcer la base et aux entretiens qui l'ont utilisée */
 export const kenneloGridV1: Grid = {
   version: "kennelo-v1",
   title: "Grille d'entretien découverte",
@@ -1223,10 +1222,8 @@ export const kenneloGridV1: Grid = {
         label: "Segments",
         kind: "multi",
         prefill: { kind: "prospect", field: "segments" },
-        options: PROSPECT_SEGMENTS.map((value) => ({
-          value,
-          label: SEGMENT_LABELS[value],
-        })),
+        // Rempli d'après la liste des types d'établissement
+        options: [],
       },
       {
         id: "currentTool",

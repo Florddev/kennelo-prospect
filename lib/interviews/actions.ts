@@ -8,12 +8,16 @@ import { z } from "zod"
 import { requireUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { activities, interviews, prospects } from "@/lib/db/schema"
-import { CURRENT_GRID } from "@/lib/grid"
-import { PROSPECT_SEGMENTS } from "@/lib/prospects/constants"
+import {
+  gridChoicesFor,
+  GridError,
+  normalizeSegments,
+} from "@/lib/grid/service"
 import { logStatusChange } from "@/lib/prospects/history"
 
 import { hasContent, type Answers, type TableRow } from "./answers"
 import { SIGNALS_KEY } from "./debrief"
+import { startInterview as createInterviewRecord } from "./start"
 
 function revalidateInterview(id: string, prospectId: string) {
   revalidatePath(`/interviews/${id}`)
@@ -22,14 +26,39 @@ function revalidateInterview(id: string, prospectId: string) {
   revalidatePath("/actions")
 }
 
-export async function createInterview(prospectId: string) {
+/** Grilles proposables pour l'entretien d'un prospect, les suggérées en tête */
+export async function listInterviewGridChoices(prospectId: string) {
   await requireUser()
-  const [created] = await db
-    .insert(interviews)
-    .values({ prospectId, gridVersion: CURRENT_GRID.version })
-    .returning({ id: interviews.id })
+  const prospect = await db.query.prospects.findFirst({
+    where: eq(prospects.id, prospectId),
+    columns: { segments: true },
+  })
+  if (!prospect) throw new Error("Prospect introuvable")
+  return gridChoicesFor(prospect.segments)
+}
+
+/**
+ * Démarre un entretien avec ces grilles combinées (sans grilles : celles
+ * suggérées pour le prospect). Ne revient qu'en cas d'erreur.
+ */
+export async function createInterview(
+  prospectId: string,
+  // Utilisée aussi comme action de formulaire : le FormData est alors ignoré
+  gridIds?: string[] | FormData
+) {
+  await requireUser()
+  let id: string
+  try {
+    ;({ id } = await createInterviewRecord(
+      prospectId,
+      Array.isArray(gridIds) ? gridIds : undefined
+    ))
+  } catch (error) {
+    if (error instanceof GridError) return { message: error.message }
+    throw error
+  }
   revalidatePath(`/prospects/${prospectId}`)
-  redirect(`/run/${created.id}`)
+  redirect(`/run/${id}`)
 }
 
 const batchSchema = z.record(
@@ -191,7 +220,7 @@ export async function saveDebrief(id: string, debrief: Answers) {
     .where(eq(interviews.id, id))
 
   const chosen = [data[SIGNALS_KEY]?.segment].flat()
-  const segments = PROSPECT_SEGMENTS.filter((s) => chosen.includes(s))
+  const segments = await normalizeSegments(chosen.map(String))
   const advance = (PRE_DEBRIEF_STATUSES as readonly string[]).includes(
     prospect.status
   )

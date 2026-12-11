@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm"
 import {
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -9,6 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core"
 
 import { USER_ROLES, USER_STATUSES } from "../auth/constants"
+import type { Grid, GridIcon, Question } from "../grid/types"
 import type { Answers } from "../interviews/answers"
 import {
   ACTIVITY_OUTCOMES,
@@ -17,7 +19,6 @@ import {
   INTERVIEW_STATUSES,
   PROSPECT_SOURCES,
   PROSPECT_STATUSES,
-  type ProspectSegment,
 } from "../prospects/constants"
 
 const id = () =>
@@ -85,7 +86,7 @@ export const prospects = sqliteTable(
     geoSource: text("geo_source", { enum: GEO_SOURCES }),
     source: text("source", { enum: PROSPECT_SOURCES }),
     segments: text("segments", { mode: "json" })
-      .$type<ProspectSegment[]>()
+      .$type<string[]>()
       .notNull()
       .default([]),
     status: text("status", { enum: PROSPECT_STATUSES })
@@ -196,6 +197,97 @@ export const documents = sqliteTable(
   ]
 )
 
+// Types d'établissement (pension, toilettage…) : prospects.segments contient
+// leurs clés, et chaque grille d'entretien peut leur être associée
+export const establishmentTypes = sqliteTable("establishment_types", {
+  // Clé stable, enregistrée dans les prospects : « pension », « groomer »…
+  key: text("key").primaryKey(),
+  label: text("label").notNull(),
+  icon: text("icon").$type<GridIcon>().notNull().default("PawPrint"),
+  position: real("position").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
+export const interviewGrids = sqliteTable("interview_grids", {
+  id: id(),
+  title: text("title").notNull(),
+  subtitle: text("subtitle").notNull().default(""),
+  rules: text("rules", { mode: "json" })
+    .$type<string[]>()
+    .notNull()
+    .$defaultFn(() => []),
+  // Réponses mises en avant dans le récap (« questionId.fieldId »)
+  highlights: text("highlights", { mode: "json" })
+    .$type<string[]>()
+    .notNull()
+    .$defaultFn(() => []),
+  debrief: text("debrief", { mode: "json" }).$type<Grid["debrief"]>().notNull(),
+  // Types d'établissement pour lesquels la grille est proposée
+  typeKeys: text("type_keys", { mode: "json" })
+    .$type<string[]>()
+    .notNull()
+    .$defaultFn(() => []),
+  // Grille utilisée quand aucune n'est associée au type du prospect
+  isDefault: integer("is_default", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  position: real("position").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
+// Partie de grille. Liée à plusieurs grilles, c'est un bloc commun : la
+// modifier modifie toutes ces grilles.
+export const gridSections = sqliteTable("grid_sections", {
+  id: id(),
+  title: text("title").notNull(),
+  clientTitle: text("client_title").notNull().default(""),
+  icon: text("icon").$type<GridIcon>().notNull().default("ClipboardList"),
+  durationMin: integer("duration_min").notNull().default(5),
+  always: integer("always", { mode: "boolean" }).notNull().default(false),
+  revealsProduct: integer("reveals_product", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  briefing: text("briefing"),
+  questions: text("questions", { mode: "json" })
+    .$type<Question[]>()
+    .notNull()
+    .$defaultFn(() => []),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
+export const gridSectionLinks = sqliteTable(
+  "grid_section_links",
+  {
+    gridId: text("grid_id")
+      .notNull()
+      .references(() => interviewGrids.id, { onDelete: "cascade" }),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => gridSections.id, { onDelete: "cascade" }),
+    position: real("position").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gridId, t.sectionId] }),
+    index("grid_section_links_section_idx").on(t.sectionId),
+  ]
+)
+
+// Grille figée au début d'un entretien (interviews.grid_version) : modifier
+// une grille ne change jamais un entretien déjà mené
+export const gridVersions = sqliteTable("grid_versions", {
+  id: id(),
+  gridId: text("grid_id").references(() => interviewGrids.id, {
+    onDelete: "set null",
+  }),
+  // Empreinte du contenu : une grille inchangée réutilise sa version
+  hash: text("hash").notNull().unique(),
+  data: text("data", { mode: "json" }).$type<Grid>().notNull(),
+  createdAt: createdAt(),
+})
+
 export const usersRelations = relations(users, ({ many }) => ({
   prospects: many(prospects),
   sessions: many(sessions),
@@ -249,3 +341,6 @@ export type Prospect = typeof prospects.$inferSelect
 export type Activity = typeof activities.$inferSelect
 export type Interview = typeof interviews.$inferSelect
 export type Document = typeof documents.$inferSelect
+export type EstablishmentType = typeof establishmentTypes.$inferSelect
+export type InterviewGrid = typeof interviewGrids.$inferSelect
+export type GridSection = typeof gridSections.$inferSelect

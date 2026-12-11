@@ -1,5 +1,11 @@
 import {
   Agreement02Icon,
+  Baby01Icon,
+  HandHeartIcon,
+  Home01Icon,
+  Key01Icon,
+  Sun03Icon,
+  WhistleIcon,
   BankIcon,
   Bone01Icon,
   BookOpen01Icon,
@@ -46,8 +52,10 @@ import {
 } from "@hugeicons/core-free-icons"
 import type { IconSvgElement } from "@hugeicons/react"
 
-// Icônes utilisables dans la grille (données sérialisables → clé string)
+// Icônes utilisables dans les grilles et pour les types d'établissement
+// (données sérialisables → clé string)
 export const gridIcons = {
+  Baby: Baby01Icon,
   Ban: UnavailableIcon,
   Banknote: Money03Icon,
   BookOpen: BookOpen01Icon,
@@ -67,8 +75,11 @@ export const gridIcons = {
   Footprints: FootprintsIcon,
   Globe: Globe02Icon,
   GraduationCap: Mortarboard02Icon,
+  HandHeart: HandHeartIcon,
   Handshake: Agreement02Icon,
   Heart: FavouriteIcon,
+  Home: Home01Icon,
+  Key: Key01Icon,
   Landmark: BankIcon,
   Laptop: LaptopIcon,
   LayoutGrid: GridViewIcon,
@@ -87,11 +98,18 @@ export const gridIcons = {
   Smartphone: SmartPhone01Icon,
   Sparkles: SparklesIcon,
   Store: Store01Icon,
+  Sun: Sun03Icon,
   Syringe: InjectionIcon,
   Tag: Tag01Icon,
   Truck: DeliveryTruck01Icon,
   Users: UserGroupIcon,
   Wallet: Wallet01Icon,
+  Whistle: WhistleIcon,
 } satisfies Record<string, IconSvgElement>
 
 export type GridIcon = keyof typeof gridIcons
+
+export const GRID_ICON_NAMES = Object.keys(gridIcons) as [
+  GridIcon,
+  ...GridIcon[],
+]
