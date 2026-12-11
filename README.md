@@ -51,6 +51,17 @@ Toute l'app demande une connexion.
 
 Après 5 mots de passe faux, l'adresse e-mail est bloquée pendant 15 minutes.
 
+## Navigation
+
+La barre latérale est organisée en groupes repliables (leur état est retenu par navigateur) :
+
+- **Mon espace** : ce qui concerne la personne connectée. « Mon pipeline » montre les prospects dont elle est responsable. « Mes actions » et « Mon agenda » montrent les actions sur ces prospects, plus celles qu'elle a créées sur un prospect sans responsable.
+- **Prospection** : la vue de toute l'équipe (tableau de bord, pipeline, prospects, carte, actions, agenda).
+- **Documents** : l'arborescence des documents ; le titre du groupe ouvre la liste.
+- **Paramètres**, en bas et replié par défaut : grilles d'entretien, types d'établissement et équipe (admin).
+
+L'agenda est un calendrier mensuel des actions datées (rendez-vous, appels, relances). On y passe d'un mois à l'autre, et chaque action ouvre la fiche du prospect.
+
 ## Carte
 
 La page **Carte** place chaque prospect d'après son adresse. Le serveur cherche la position auprès de la [Géoplateforme de l'IGN](https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage) (adresses françaises, gratuit, sans clé) quand un prospect est créé ou que son adresse change. Les prospects encore sans position sont localisés à l'ouverture de la carte. Le champ « Coordonnées GPS » du formulaire est prioritaire sur l'adresse, par exemple pour un lieu-dit.

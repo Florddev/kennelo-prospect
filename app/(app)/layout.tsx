@@ -21,7 +21,7 @@ export default async function AppLayout({
   const user = await requireUser()
   const [counts, members, pendingUsers, documentNodes, types] =
     await Promise.all([
-      getSidebarCounts(),
+      getSidebarCounts(user.id),
       listTeamMembers(),
       user.role === "admin" ? countPendingUsers() : 0,
       listDocumentNodes(),

@@ -90,7 +90,12 @@ export function SidebarDocuments() {
 
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>Documents</SidebarGroupLabel>
+      <SidebarGroupLabel
+        render={<Link href="/documents" />}
+        className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+      >
+        Documents
+      </SidebarGroupLabel>
       <SidebarGroupAction
         aria-label="Nouveau document"
         title="Nouveau document"

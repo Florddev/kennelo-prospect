@@ -97,8 +97,10 @@ export async function getReferredProspects(prospectId: string) {
 }
 
 /** Tous les prospects du tableau kanban, avec leur suivi complet */
-export async function listBoardProspects() {
+/** Prospects du tableau ; avec `ownerId`, seulement ceux de ce responsable */
+export async function listBoardProspects(ownerId?: string) {
   const rows = await db.query.prospects.findMany({
+    where: ownerId ? eq(prospects.ownerId, ownerId) : undefined,
     with: {
       activities: { orderBy: (a, { desc }) => desc(a.createdAt) },
       interviews: {
@@ -144,9 +146,27 @@ const prospectNotLost = () =>
   )
 
 /** Toutes les actions à faire, échéances les plus proches d'abord */
-export async function listPendingActions() {
+/**
+ * Action d'une personne : sur un prospect dont elle est responsable, ou
+ * qu'elle a créée sur un prospect sans responsable
+ */
+const actionOf = (userId: string) =>
+  or(
+    sql`${activities.prospectId} in (select id from prospects where owner_id = ${userId})`,
+    and(
+      eq(activities.authorId, userId),
+      sql`${activities.prospectId} in (select id from prospects where owner_id is null)`
+    )
+  )
+
+/** Actions à faire ; avec `userId`, seulement les siennes */
+export async function listPendingActions(userId?: string) {
   return db.query.activities.findMany({
-    where: and(isNull(activities.doneAt), prospectNotLost()),
+    where: and(
+      isNull(activities.doneAt),
+      prospectNotLost(),
+      userId ? actionOf(userId) : undefined
+    ),
     orderBy: [sql`${activities.dueAt} is null`, asc(activities.dueAt)],
     with: {
       prospect: { columns: { id: true, establishment: true, ownerId: true } },
@@ -154,22 +174,58 @@ export async function listPendingActions() {
   })
 }
 
-/** Compteurs de la barre latérale : prospects, actions en retard ou du jour */
-export async function getSidebarCounts() {
+/** Actions datées entre deux dates (faites ou non) ; avec `userId`, les siennes */
+export async function listAgenda(from: Date, to: Date, userId?: string) {
+  return db.query.activities.findMany({
+    where: and(
+      sql`${activities.dueAt} >= ${from.getTime()}`,
+      sql`${activities.dueAt} < ${to.getTime()}`,
+      prospectNotLost(),
+      userId ? actionOf(userId) : undefined
+    ),
+    orderBy: asc(activities.dueAt),
+    with: {
+      prospect: { columns: { id: true, establishment: true, ownerId: true } },
+    },
+  })
+}
+
+export type AgendaItem = Awaited<ReturnType<typeof listAgenda>>[number]
+
+/**
+ * Compteurs de la barre latérale : prospects, actions en retard ou du jour
+ * (de l'équipe et les siennes), prospects dont on est responsable
+ */
+export async function getSidebarCounts(userId: string) {
   const endOfToday = new Date()
   endOfToday.setHours(23, 59, 59, 999)
-  const [[prospectCount], [due]] = await Promise.all([
-    db.select({ total: count() }).from(prospects),
-    db
-      .select({ total: count() })
-      .from(activities)
-      .where(
-        and(
-          isNull(activities.doneAt),
-          prospectNotLost(),
-          sql`${activities.dueAt} <= ${endOfToday.getTime()}`
-        )
-      ),
-  ])
-  return { prospects: prospectCount.total, actionsDue: due.total }
+  const due = and(
+    isNull(activities.doneAt),
+    prospectNotLost(),
+    sql`${activities.dueAt} <= ${endOfToday.getTime()}`
+  )
+  const [[prospectCount], [myProspects], [teamDue], [myDue]] =
+    await Promise.all([
+      db.select({ total: count() }).from(prospects),
+      db
+        .select({ total: count() })
+        .from(prospects)
+        .where(
+          and(
+            eq(prospects.ownerId, userId),
+            notInArray(prospects.status, ["won", "lost"])
+          )
+        ),
+      db.select({ total: count() }).from(activities).where(due),
+      db
+        .select({ total: count() })
+        .from(activities)
+        .where(and(due, actionOf(userId))),
+    ])
+  return {
+    prospects: prospectCount.total,
+    myProspects: myProspects.total,
+    actionsDue: teamDue.total,
+    myActionsDue: myDue.total,
+  }
 }
