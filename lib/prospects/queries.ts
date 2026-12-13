@@ -26,8 +26,10 @@ export function isProspectStatus(value: unknown): value is ProspectStatus {
 export async function listProspects(filters: {
   q?: string
   status?: ProspectStatus
+  ownerId?: string
 }) {
   const conditions: SQL[] = []
+  if (filters.ownerId) conditions.push(eq(prospects.ownerId, filters.ownerId))
   if (filters.status) conditions.push(eq(prospects.status, filters.status))
   if (filters.q) {
     const pattern = `%${filters.q}%`
@@ -57,10 +59,11 @@ export async function listProspects(filters: {
   })
 }
 
-export async function countProspectsByStatus() {
+export async function countProspectsByStatus(ownerId?: string) {
   const rows = await db
     .select({ status: prospects.status, total: count() })
     .from(prospects)
+    .where(ownerId ? eq(prospects.ownerId, ownerId) : undefined)
     .groupBy(prospects.status)
   return Object.fromEntries(rows.map((r) => [r.status, r.total])) as Partial<
     Record<ProspectStatus, number>

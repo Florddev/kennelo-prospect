@@ -2,11 +2,11 @@ import {
   CheckmarkCircle02Icon,
   TaskDaily01Icon,
 } from "@hugeicons/core-free-icons"
-import type { ComponentProps } from "react"
 
 import { Icon } from "@/components/icon"
-import { PageHeader, PageTitle } from "@/components/page-header"
+import { PageHeader } from "@/components/page-header"
 import { TaskItem } from "@/components/prospects/activity-item"
+import { ActionViews, ScopeToggle } from "@/components/shell/view-bar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardFrame, CardPanel } from "@/components/ui/card"
 import {
@@ -19,19 +19,13 @@ import {
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import type { listPendingActions } from "@/lib/prospects/queries"
 
-type Crumbs = ComponentProps<typeof PageHeader>["items"]
-
 /** Actions à faire, classées par urgence */
 export function ActionsView({
   actions,
-  crumbs,
-  title,
-  description,
+  mine,
 }: {
   actions: Awaited<ReturnType<typeof listPendingActions>>
-  crumbs: Crumbs
-  title: string
-  description: string
+  mine: boolean
 }) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -67,10 +61,19 @@ export function ActionsView({
 
   return (
     <>
-      <PageHeader items={crumbs} />
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
-        <PageTitle title={title} description={description} />
-
+      <PageHeader
+        items={[{ label: "Actions" }]}
+        views={
+          <>
+            <ActionViews />
+            <ScopeToggle />
+          </>
+        }
+      />
+      <h1 className="sr-only">
+        {mine ? "Mes actions" : "Actions de l'équipe"}
+      </h1>
+      <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
         {actions.length === 0 ? (
           <Empty className="rounded-2xl border border-dashed py-20">
             <EmptyHeader>

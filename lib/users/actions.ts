@@ -14,7 +14,7 @@ import { fieldErrors, readForm } from "@/lib/prospects/validation"
 import type { FormResult } from "@/lib/auth/actions"
 
 function refresh() {
-  revalidatePath("/equipe")
+  revalidatePath("/parametres/equipe")
   // Barre latérale (demandes en attente) et listes de responsables
   revalidatePath("/", "layout")
 }
@@ -112,7 +112,7 @@ export async function deleteUser(id: string): Promise<FormResult> {
 
   await db.delete(users).where(eq(users.id, id))
   refresh()
-  revalidatePath("/pipeline")
+  revalidatePath("/prospects/pipeline")
   revalidatePath("/prospects")
   return { ok: true }
 }

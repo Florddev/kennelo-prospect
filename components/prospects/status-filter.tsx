@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 
 import { StatusLabel } from "@/components/prospects/status-badge"
 import {
@@ -21,20 +21,19 @@ const ALL = "all"
 /** Filtre de statut (particle select avec pastille de couleur) */
 export function StatusFilter({
   status,
-  q,
   counts,
   total,
 }: {
   status?: ProspectStatus
-  q?: string
   counts: Partial<Record<ProspectStatus, number>>
   total: number
 }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
 
   function onValueChange(value: string | null) {
-    const params = new URLSearchParams()
-    if (q) params.set("q", q)
+    const params = new URLSearchParams(searchParams)
+    params.delete("status")
     if (value && value !== ALL) params.set("status", value)
     const query = params.toString()
     router.push(query ? `/prospects?${query}` : "/prospects")

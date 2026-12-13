@@ -6,8 +6,9 @@ import {
 import Link from "next/link"
 
 import { Icon } from "@/components/icon"
-import { PageHeader, PageTitle, type Crumb } from "@/components/page-header"
+import { PageHeader } from "@/components/page-header"
 import { ACTIVITY_ICONS } from "@/components/prospects/activity-icons"
+import { ActionViews, ScopeToggle } from "@/components/shell/view-bar"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -69,18 +70,14 @@ function EventLink({ item }: { item: AgendaItem }) {
 export function AgendaView({
   items,
   month,
-  basePath,
-  crumbs,
-  title,
-  description,
+  mine,
 }: {
   items: AgendaItem[]
   month: Date
-  basePath: string
-  crumbs: Crumb[]
-  title: string
-  description: string
+  mine: boolean
 }) {
+  const basePath = "/actions/agenda"
+  const scope = mine ? "&responsable=moi" : ""
   const { from, to } = monthRange(month)
   const days: Date[] = []
   for (let d = new Date(from); d < to; d.setDate(d.getDate() + 1))
@@ -101,36 +98,50 @@ export function AgendaView({
 
   return (
     <>
-      <PageHeader items={crumbs} />
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
-        <PageTitle title={title} description={description}>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Mois précédent"
-              render={<Link href={`${basePath}?mois=${monthParam(prev)}`} />}
-            >
-              <Icon icon={ArrowLeft01Icon} />
-            </Button>
-            <Button
-              variant="outline"
-              render={<Link href={basePath} />}
-              className="min-w-36 capitalize"
-            >
-              {label}
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Mois suivant"
-              render={<Link href={`${basePath}?mois=${monthParam(next)}`} />}
-            >
-              <Icon icon={ArrowRight01Icon} />
-            </Button>
-          </div>
-        </PageTitle>
-
+      <PageHeader
+        items={[{ label: "Actions", href: "/actions" }, { label: "Agenda" }]}
+        views={
+          <>
+            <ActionViews />
+            <ScopeToggle />
+          </>
+        }
+      >
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Mois précédent"
+            render={
+              <Link href={`${basePath}?mois=${monthParam(prev)}${scope}`} />
+            }
+          >
+            <Icon icon={ArrowLeft01Icon} />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            render={
+              <Link href={mine ? `${basePath}?responsable=moi` : basePath} />
+            }
+            className="min-w-32 capitalize"
+          >
+            {label}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Mois suivant"
+            render={
+              <Link href={`${basePath}?mois=${monthParam(next)}${scope}`} />
+            }
+          >
+            <Icon icon={ArrowRight01Icon} />
+          </Button>
+        </div>
+      </PageHeader>
+      <h1 className="sr-only">{mine ? "Mon agenda" : "Agenda de l'équipe"}</h1>
+      <main className="flex w-full flex-col gap-6 p-4 md:p-6">
         {/* Grand écran : grille du mois */}
         <div className="hidden overflow-hidden rounded-2xl border md:block">
           <div className="grid grid-cols-7 border-b bg-muted/40 text-xs text-muted-foreground">

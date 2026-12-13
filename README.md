@@ -53,14 +53,17 @@ Après 5 mots de passe faux, l'adresse e-mail est bloquée pendant 15 minutes.
 
 ## Navigation
 
-La barre latérale est organisée en groupes repliables (leur état est retenu par navigateur) :
+L'application suit l'organisation d'un outil comme Linear :
 
-- **Mon espace** : ce qui concerne la personne connectée. « Mon pipeline » montre les prospects dont elle est responsable. « Mes actions » et « Mon agenda » montrent les actions sur ces prospects, plus celles qu'elle a créées sur un prospect sans responsable.
-- **Prospection** : la vue de toute l'équipe (tableau de bord, pipeline, prospects, carte, actions, agenda).
-- **Documents** : l'arborescence des documents ; le titre du groupe ouvre la liste.
-- **Paramètres**, en bas et replié par défaut : grilles d'entretien, types d'établissement et équipe (admin).
+- **En haut de la barre latérale** : le menu Kennelo (compte, paramètres, thème, déconnexion), la recherche (⌘K) et le bouton de création (nouveau prospect, nouveau document).
+- **Espace personnel** : Accueil (sa journée : actions du jour, semaine à venir, prospects à relancer), Mes actions, Mes prospects, Mon agenda.
+- **Prospection** (section repliable) : Prospects, Actions, Statistiques.
+- **Documents** : l'arborescence ; le titre de la section ouvre la liste.
+- **Paramètres** (`/parametres`) : la barre latérale affiche alors la navigation des réglages (profil, grilles d'entretien, types d'établissement, équipe).
 
-L'agenda est un calendrier mensuel des actions datées (rendez-vous, appels, relances). On y passe d'un mois à l'autre, et chaque action ouvre la fiche du prospect.
+Chaque page de données propose ses **vues** dans son en-tête : Prospects en Liste, Pipeline ou Carte, Actions en Liste ou Agenda. Un filtre **Tous / Les miens** (`?responsable=moi`) s'applique à toutes ces vues. « Les miens » désigne les prospects dont on est responsable. Pour les actions, ce sont celles de ces prospects, plus celles qu'on a créées sur un prospect sans responsable.
+
+Raccourcis : **⌘K** (ou Ctrl+K) ouvre la palette, qui permet d'aller à une page, de trouver un prospect ou un document, et de créer. **C** crée un prospect, **D** change de thème. Les anciennes adresses (`/pipeline`, `/carte`, `/grille`, `/equipe`…) redirigent vers les nouvelles.
 
 ## Carte
 

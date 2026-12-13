@@ -67,7 +67,7 @@ export function NewGridDialog({
                 return
               }
               setOpen(false)
-              router.push(`/grille/${result.data}`)
+              router.push(`/parametres/grilles/${result.data}`)
             })
           }}
         >

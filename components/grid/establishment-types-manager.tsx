@@ -124,7 +124,7 @@ export function EstablishmentTypesManager({ types }: { types: TypeRow[] }) {
                 <Badge
                   key={grid.id}
                   variant="outline"
-                  render={<Link href={`/grille/${grid.id}`} />}
+                  render={<Link href={`/parametres/grilles/${grid.id}`} />}
                 >
                   {grid.title}
                 </Badge>

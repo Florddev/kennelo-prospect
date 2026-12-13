@@ -328,7 +328,7 @@ export function GridEditor({
                 if (confirm.kind === "grid")
                   act(
                     () => deleteGrid(grid.id),
-                    () => router.push("/grille")
+                    () => router.push("/parametres/grilles")
                   )
                 else if (confirm.kind === "section")
                   act(

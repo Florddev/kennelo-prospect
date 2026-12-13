@@ -470,7 +470,7 @@ export default async function ProspectPage({ params }: Props) {
                           {address}
                           {prospect.latitude != null && (
                             <Link
-                              href={`/carte?p=${prospect.id}`}
+                              href={`/prospects/carte?p=${prospect.id}`}
                               className="block text-sm text-muted-foreground hover:text-foreground hover:underline"
                             >
                               Voir sur la carte
