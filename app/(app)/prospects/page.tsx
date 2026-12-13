@@ -8,12 +8,13 @@ import Link from "next/link"
 
 import { Icon } from "@/components/icon"
 import { OwnerName } from "@/components/owner-avatar"
-import { PageHeader, PageTitle } from "@/components/page-header"
+import { PageHeader } from "@/components/page-header"
 import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
 import { ProspectRowMenu } from "@/components/prospects/prospect-row-menu"
 import { ProspectSearch } from "@/components/prospects/prospect-search"
 import { StatusBadge } from "@/components/prospects/status-badge"
 import { StatusFilter } from "@/components/prospects/status-filter"
+import { ProspectViews, ScopeToggle } from "@/components/shell/view-bar"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -37,6 +38,7 @@ import {
 import { formatDue, initials, isOverdue } from "@/lib/format"
 import { formatSegments } from "@/lib/establishment-types"
 import { listEstablishmentTypes } from "@/lib/grid/service"
+import { scopeOwnerId } from "@/lib/scope"
 import {
   countProspectsByStatus,
   isProspectStatus,
@@ -48,21 +50,22 @@ export const metadata: Metadata = { title: "Prospects" }
 export default async function ProspectsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string }>
+  searchParams: Promise<{ q?: string; status?: string; responsable?: string }>
 }) {
   const params = await searchParams
   const q = params.q?.trim() || undefined
   const status = isProspectStatus(params.status) ? params.status : undefined
 
+  const ownerId = await scopeOwnerId(params.responsable)
   const [rows, counts, types] = await Promise.all([
-    listProspects({ q, status }),
-    countProspectsByStatus(),
+    listProspects({ q, status, ownerId }),
+    countProspectsByStatus(ownerId),
     listEstablishmentTypes(),
   ])
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
 
-  const newProspect = (variant: "default" | "outline" = "default") => (
-    <ProspectFormDialog render={<Button variant={variant} />}>
+  const newProspect = (size?: "sm") => (
+    <ProspectFormDialog render={<Button size={size} />}>
       <Icon icon={Add01Icon} />
       Nouveau prospect
     </ProspectFormDialog>
@@ -70,26 +73,33 @@ export default async function ProspectsPage({
 
   return (
     <>
-      <PageHeader items={[{ label: "Prospects" }]} />
+      <PageHeader
+        items={[{ label: "Prospects" }]}
+        views={
+          <>
+            <ProspectViews />
+            <ScopeToggle />
+          </>
+        }
+      >
+        {newProspect("sm")}
+      </PageHeader>
+      <h1 className="sr-only">Prospects</h1>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
-        <PageTitle
-          title="Prospects"
-          description={`${total} établissement${total > 1 ? "s" : ""} suivi${total > 1 ? "s" : ""}`}
-        >
-          {newProspect()}
-        </PageTitle>
-
+      <main className="flex w-full flex-col gap-4 p-4 md:p-6">
         {total === 0 ? (
           <Empty className="rounded-2xl border border-dashed py-20">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <Icon icon={UserGroupIcon} />
               </EmptyMedia>
-              <EmptyTitle>Aucun prospect</EmptyTitle>
+              <EmptyTitle>
+                {ownerId ? "Aucun prospect à votre nom" : "Aucun prospect"}
+              </EmptyTitle>
               <EmptyDescription>
-                Ajoutez votre premier établissement pour démarrer la
-                prospection.
+                {ownerId
+                  ? "Les prospects dont vous êtes responsable apparaîtront ici."
+                  : "Ajoutez votre premier établissement pour démarrer la prospection."}
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>{newProspect()}</EmptyContent>
@@ -97,13 +107,8 @@ export default async function ProspectsPage({
         ) : (
           <>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <ProspectSearch key={q} defaultValue={q} status={status} />
-              <StatusFilter
-                status={status}
-                q={q}
-                counts={counts}
-                total={total}
-              />
+              <ProspectSearch key={q} defaultValue={q} />
+              <StatusFilter status={status} counts={counts} total={total} />
             </div>
 
             {rows.length === 0 ? (
@@ -118,7 +123,16 @@ export default async function ProspectsPage({
                   </EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
-                  <Button variant="outline" render={<Link href="/prospects" />}>
+                  <Button
+                    variant="outline"
+                    render={
+                      <Link
+                        href={
+                          ownerId ? "/prospects?responsable=moi" : "/prospects"
+                        }
+                      />
+                    }
+                  >
                     Effacer les filtres
                   </Button>
                 </EmptyContent>

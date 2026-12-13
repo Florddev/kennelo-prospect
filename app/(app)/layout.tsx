@@ -2,6 +2,7 @@ import { connection } from "next/server"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { DocumentTreeProvider } from "@/components/documents/document-tree-provider"
+import { ShellProvider } from "@/components/shell/shell-provider"
 import { EstablishmentTypesProvider } from "@/components/prospects/establishment-types-provider"
 import { TeamProvider } from "@/components/team-provider"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
@@ -21,7 +22,7 @@ export default async function AppLayout({
   const user = await requireUser()
   const [counts, members, pendingUsers, documentNodes, types] =
     await Promise.all([
-      getSidebarCounts(),
+      getSidebarCounts(user.id),
       listTeamMembers(),
       user.role === "admin" ? countPendingUsers() : 0,
       listDocumentNodes(),
@@ -33,11 +34,13 @@ export default async function AppLayout({
         types={types.map(({ key, label, icon }) => ({ key, label, icon }))}
       >
         <DocumentTreeProvider nodes={documentNodes}>
-          <SidebarProvider>
-            <AppSidebar counts={{ ...counts, pendingUsers }} />
-            {/* min-w-0 : le tableau kanban défile dans la page, sans l'élargir */}
-            <SidebarInset className="min-w-0">{children}</SidebarInset>
-          </SidebarProvider>
+          <ShellProvider>
+            <SidebarProvider>
+              <AppSidebar counts={{ ...counts, pendingUsers }} />
+              {/* min-w-0 : le tableau kanban défile dans la page, sans l'élargir */}
+              <SidebarInset className="min-w-0">{children}</SidebarInset>
+            </SidebarProvider>
+          </ShellProvider>
         </DocumentTreeProvider>
       </EstablishmentTypesProvider>
     </TeamProvider>

@@ -26,11 +26,11 @@ export type ServiceResult<T = object> =
   | { ok: false; errors?: Record<string, string>; message?: string }
 
 export function revalidateProspect(id: string) {
-  revalidatePath("/pipeline")
+  revalidatePath("/prospects/pipeline")
   revalidatePath("/prospects")
   revalidatePath(`/prospects/${id}`)
   revalidatePath("/actions")
-  revalidatePath("/carte")
+  revalidatePath("/prospects/carte")
   revalidatePath("/")
 }
 

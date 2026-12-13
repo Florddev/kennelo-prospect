@@ -89,8 +89,13 @@ export function SidebarDocuments() {
   }
 
   return (
-    <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>Documents</SidebarGroupLabel>
+    <SidebarGroup className="py-1 group-data-[collapsible=icon]:hidden">
+      <SidebarGroupLabel
+        render={<Link href="/documents" />}
+        className="h-6 w-fit text-[11px] text-muted-foreground hover:text-foreground"
+      >
+        Documents
+      </SidebarGroupLabel>
       <SidebarGroupAction
         aria-label="Nouveau document"
         title="Nouveau document"
@@ -211,7 +216,7 @@ function TreeRow({
         }}
         data-active={active}
         className={cn(
-          "group/doc relative flex h-8 items-center gap-1 rounded-lg pe-1 text-sm text-sidebar-foreground outline-hidden select-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground sm:h-7",
+          "group/doc relative flex h-8 items-center gap-1 rounded-lg pe-1 text-[13px] text-sidebar-foreground/75 outline-hidden select-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground sm:h-7",
           "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground",
           menuOpen && "bg-sidebar-accent",
           dnd.dragging === item.id && "opacity-50",

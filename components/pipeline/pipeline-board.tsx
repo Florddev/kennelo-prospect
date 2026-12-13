@@ -62,7 +62,7 @@ export function PipelineBoard({ prospects }: { prospects: BoardProspect[] }) {
   }
 
   return (
-    <div className="flex h-[calc(100svh-3.5rem)] min-w-0 flex-col">
+    <div className="flex h-[calc(100svh-3rem)] md:h-[calc(100svh-4rem)] min-w-0 flex-col">
       <PipelineFilters
         cards={cards}
         filters={filters}

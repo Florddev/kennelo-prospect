@@ -1,7 +1,7 @@
 "use client"
 
 import { Search01Icon } from "@hugeicons/core-free-icons"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef } from "react"
 
 import { Icon } from "@/components/icon"
@@ -11,14 +11,9 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 
-export function ProspectSearch({
-  defaultValue,
-  status,
-}: {
-  defaultValue?: string
-  status?: string
-}) {
+export function ProspectSearch({ defaultValue }: { defaultValue?: string }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const timeout = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   useEffect(() => () => clearTimeout(timeout.current), [])
@@ -26,9 +21,10 @@ export function ProspectSearch({
   function onChange(value: string) {
     clearTimeout(timeout.current)
     timeout.current = setTimeout(() => {
-      const params = new URLSearchParams()
+      // Garde le statut et le périmètre choisis
+      const params = new URLSearchParams(searchParams)
+      params.delete("q")
       if (value.trim()) params.set("q", value.trim())
-      if (status) params.set("status", status)
       const query = params.toString()
       router.replace(query ? `/prospects?${query}` : "/prospects")
     }, 250)

@@ -34,7 +34,7 @@ export default async function TeamPage() {
 
   return (
     <>
-      <PageHeader items={[{ label: "Équipe" }]} />
+      <PageHeader items={[{ label: "Paramètres" }, { label: "Équipe" }]} />
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
         <PageTitle
           title="Équipe"

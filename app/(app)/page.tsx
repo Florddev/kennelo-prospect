@@ -1,21 +1,19 @@
 import {
-  Add01Icon,
-  Agreement02Icon,
-  ArrowRight02Icon,
+  Calendar03Icon,
   CalendarCheckIn01Icon,
-  CheckListIcon,
+  CheckmarkCircle02Icon,
+  KanbanIcon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
-import type { IconSvgElement } from "@hugeicons/react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
 import { Icon } from "@/components/icon"
-import { PageHeader, PageTitle } from "@/components/page-header"
+import { Kpi } from "@/components/kpi"
+import { PageHeader } from "@/components/page-header"
 import { TaskItem } from "@/components/prospects/activity-item"
-import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
-import { StatusDot } from "@/components/prospects/status-badge"
-import { Badge } from "@/components/ui/badge"
+import { ACTIVITY_ICONS } from "@/components/prospects/activity-icons"
+import { StatusBadge } from "@/components/prospects/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -28,350 +26,219 @@ import {
 } from "@/components/ui/card"
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { requireUser } from "@/lib/auth/session"
+import { formatTime } from "@/lib/format"
 import {
-  Meter,
-  MeterIndicator,
-  MeterLabel,
-  MeterTrack,
-} from "@/components/ui/meter"
-import { formatDateTime, isOverdue } from "@/lib/format"
-import {
-  listConductedInterviews,
-  listRecentInterviews,
-} from "@/lib/interviews/queries"
-import { loadGridVersions } from "@/lib/grid/service"
-import { feasibilityStats, type Rate } from "@/lib/interviews/stats"
-import {
-  INTERVIEW_STATUS_META,
-  PROSPECT_STATUSES,
-  STATUS_META,
-} from "@/lib/prospects/constants"
-import {
-  countProspectsByStatus,
+  listAgenda,
   listPendingActions,
+  listProspects,
 } from "@/lib/prospects/queries"
-import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = { title: "Tableau de bord" }
+export const metadata: Metadata = { title: "Accueil" }
 
-export default async function DashboardPage() {
-  const [counts, actions, recent, conducted] = await Promise.all([
-    countProspectsByStatus(),
-    listPendingActions(),
-    listRecentInterviews(5),
-    listConductedInterviews(),
+function Section({
+  title,
+  description,
+  href,
+  children,
+}: {
+  title: string
+  description: string
+  href?: string
+  children: React.ReactNode
+}) {
+  return (
+    <CardFrame>
+      <CardFrameHeader>
+        <CardFrameTitle>{title}</CardFrameTitle>
+        <CardFrameDescription>{description}</CardFrameDescription>
+        {href && (
+          <CardFrameAction>
+            <Button variant="ghost" size="xs" render={<Link href={href} />}>
+              Tout voir
+            </Button>
+          </CardFrameAction>
+        )}
+      </CardFrameHeader>
+      <Card>
+        <CardPanel className="py-1">{children}</CardPanel>
+      </Card>
+    </CardFrame>
+  )
+}
+
+function Nothing({ text }: { text: string }) {
+  return (
+    <Empty className="py-6 md:py-6">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon icon={CheckmarkCircle02Icon} />
+        </EmptyMedia>
+        <EmptyTitle className="text-base">Rien ici</EmptyTitle>
+        <EmptyDescription>{text}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  )
+}
+
+/** Accueil : la journée de la personne connectée */
+export default async function HomePage() {
+  const me = await requireUser()
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const tomorrow = new Date(today)
+  tomorrow.setDate(today.getDate() + 1)
+  const inAWeek = new Date(today)
+  inAWeek.setDate(today.getDate() + 8)
+
+  const [actions, week, prospects] = await Promise.all([
+    listPendingActions(me.id),
+    listAgenda(tomorrow, inAWeek, me.id),
+    listProspects({ ownerId: me.id }),
   ])
-  const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
-  const overdue = actions.filter((a) => a.dueAt && isOverdue(a.dueAt)).length
-  const stats = feasibilityStats(
-    conducted,
-    await loadGridVersions(conducted.map((i) => i.gridVersion))
+  const urgent = actions.filter((a) => a.dueAt && a.dueAt < tomorrow)
+  const overdue = urgent.filter((a) => a.dueAt! < today).length
+  const upcoming = week.filter((a) => !a.doneAt)
+  const active = prospects.filter(
+    (p) => p.status !== "won" && p.status !== "lost"
   )
+  const idle = active.filter((p) => p.activities.length === 0)
 
-  const newProspect = (
-    <ProspectFormDialog render={<Button />}>
-      <Icon icon={Add01Icon} />
-      Nouveau prospect
-    </ProspectFormDialog>
-  )
+  const firstName = me.name.split(" ")[0]
+  const date = today.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  })
 
   return (
     <>
-      <PageHeader items={[{ label: "Tableau de bord" }]} />
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
-        <PageTitle
-          title="Tableau de bord"
-          description="Où en est votre prospection, et ce qui vous attend."
-        >
-          {newProspect}
-        </PageTitle>
+      <PageHeader items={[{ label: "Accueil" }]} />
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-muted-foreground first-letter:uppercase">
+            {date}
+          </p>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">
+            Bonjour {firstName}
+          </h1>
+        </div>
 
-        {total === 0 ? (
-          <Empty className="rounded-2xl border border-dashed py-20">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Icon icon={UserGroupIcon} />
-              </EmptyMedia>
-              <EmptyTitle>Commencez par un premier prospect</EmptyTitle>
-              <EmptyDescription>
-                Ajoutez une pension ou un professionnel de la garde, puis
-                planifiez l&apos;entretien découverte.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>{newProspect}</EmptyContent>
-          </Empty>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <Kpi
-                icon={UserGroupIcon}
-                label="Prospects"
-                value={total}
-                href="/prospects"
-              />
-              <Kpi
-                icon={CheckListIcon}
-                label="Entretiens menés"
-                value={conducted.length}
-              />
-              <Kpi
-                icon={Agreement02Icon}
-                label="Engagement moyen"
-                value={
-                  stats.engagement == null
-                    ? "—"
-                    : `${stats.engagement.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} / 5`
-                }
-              />
-              <Kpi
-                icon={CalendarCheckIn01Icon}
-                label="Actions en retard"
-                value={overdue}
-                href="/actions"
-                tone={overdue > 0 ? "danger" : undefined}
-              />
-            </div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <Kpi
+            icon={CalendarCheckIn01Icon}
+            label="À faire aujourd'hui"
+            value={urgent.length}
+            href="/actions?responsable=moi"
+            tone={overdue > 0 ? "danger" : undefined}
+          />
+          <Kpi
+            icon={Calendar03Icon}
+            label="Cette semaine"
+            value={upcoming.length}
+            href="/actions/agenda?responsable=moi"
+          />
+          <Kpi
+            icon={UserGroupIcon}
+            label="Mes prospects en cours"
+            value={active.length}
+            href="/prospects?responsable=moi"
+          />
+          <Kpi
+            icon={KanbanIcon}
+            label="Sans prochaine action"
+            value={idle.length}
+            href="/prospects/pipeline?responsable=moi"
+          />
+        </div>
 
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <CardFrame>
-                <CardFrameHeader>
-                  <CardFrameTitle>Pipeline</CardFrameTitle>
-                  <CardFrameDescription>
-                    Répartition des prospects par étape
-                  </CardFrameDescription>
-                  <CardFrameAction>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      render={<Link href="/pipeline" />}
-                    >
-                      Ouvrir le tableau
-                      <Icon icon={ArrowRight02Icon} />
-                    </Button>
-                  </CardFrameAction>
-                </CardFrameHeader>
-                <Card>
-                  <CardPanel className="flex flex-col gap-1">
-                    {PROSPECT_STATUSES.filter((s) => counts[s]).map((s) => (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Section
+            title="Aujourd'hui"
+            description={
+              overdue > 0 ? `Dont ${overdue} en retard` : "Vos relances du jour"
+            }
+            href="/actions?responsable=moi"
+          >
+            {urgent.length ? (
+              <ul className="divide-y">
+                {urgent.map((a) => (
+                  <TaskItem key={a.id} activity={a} prospect={a.prospect} />
+                ))}
+              </ul>
+            ) : (
+              <Nothing text="Aucune action en retard ou prévue aujourd'hui." />
+            )}
+          </Section>
+
+          <div className="flex flex-col gap-6">
+            <Section
+              title="Cette semaine"
+              description="Vos 7 prochains jours"
+              href="/actions/agenda?responsable=moi"
+            >
+              {upcoming.length ? (
+                <ul className="flex flex-col py-1">
+                  {upcoming.map((a) => (
+                    <li key={a.id}>
                       <Link
-                        key={s}
-                        href={`/prospects?status=${s}`}
-                        className="-mx-2 rounded-lg px-2 py-1.5 hover:bg-accent"
+                        href={`/prospects/${a.prospect.id}`}
+                        className="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-accent"
                       >
-                        <Meter value={counts[s] ?? 0} max={total}>
-                          <div className="flex items-center justify-between gap-2">
-                            <MeterLabel className="flex items-center gap-2">
-                              <StatusDot status={s} />
-                              {STATUS_META[s].label}
-                            </MeterLabel>
-                            <span className="text-sm tabular-nums">
-                              {counts[s]}
-                            </span>
-                          </div>
-                          <MeterTrack>
-                            <MeterIndicator />
-                          </MeterTrack>
-                        </Meter>
+                        <Icon
+                          icon={ACTIVITY_ICONS[a.type]}
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
+                        <span className="w-20 shrink-0 text-xs text-muted-foreground capitalize tabular-nums">
+                          {a.dueAt!.toLocaleDateString("fr-FR", {
+                            weekday: "short",
+                            day: "numeric",
+                          })}{" "}
+                          {formatTime(a.dueAt!)}
+                        </span>
+                        <span className="truncate">
+                          {a.prospect.establishment}
+                        </span>
                       </Link>
-                    ))}
-                  </CardPanel>
-                </Card>
-              </CardFrame>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Nothing text="Rien de prévu dans les 7 prochains jours." />
+              )}
+            </Section>
 
-              <CardFrame>
-                <CardFrameHeader>
-                  <CardFrameTitle>Signaux de faisabilité</CardFrameTitle>
-                  <CardFrameDescription>
-                    Calculés sur {conducted.length} entretien
-                    {conducted.length > 1 ? "s" : ""} mené
-                    {conducted.length > 1 ? "s" : ""}
-                  </CardFrameDescription>
-                </CardFrameHeader>
-                <Card>
-                  <CardPanel className="flex flex-col gap-5">
-                    <RateMeter
-                      label="Acquiescent à 29 € / mois"
-                      rate={stats.price}
-                    />
-                    <RateMeter
-                      label="Acceptent la commission de 5 %"
-                      rate={stats.commission}
-                    />
-                    <RateMeter
-                      label="Frais clients de 10 % sans problème"
-                      rate={stats.clientFees}
-                    />
-                    <RateMeter
-                      label="Clients qui réservent déjà en ligne"
-                      rate={stats.online}
-                    />
-                    <p className="text-sm text-muted-foreground">
-                      Temps administratif moyen :{" "}
-                      <span className="font-medium text-foreground tabular-nums">
-                        {stats.adminHours == null
-                          ? "—"
-                          : `${stats.adminHours.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} h / semaine`}
-                      </span>
-                    </p>
-                  </CardPanel>
-                </Card>
-              </CardFrame>
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <CardFrame>
-                <CardFrameHeader>
-                  <CardFrameTitle>Prochaines actions</CardFrameTitle>
-                  <CardFrameDescription>
-                    {actions.length} action{actions.length > 1 ? "s" : ""} en
-                    attente
-                  </CardFrameDescription>
-                  <CardFrameAction>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      render={<Link href="/actions" />}
-                    >
-                      Tout voir
-                      <Icon icon={ArrowRight02Icon} />
-                    </Button>
-                  </CardFrameAction>
-                </CardFrameHeader>
-                <Card>
-                  <CardPanel className="py-1">
-                    {actions.length ? (
-                      <ul className="divide-y">
-                        {actions.slice(0, 6).map((a) => (
-                          <TaskItem
-                            key={a.id}
-                            activity={a}
-                            prospect={a.prospect}
-                          />
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="py-6 text-center text-sm text-muted-foreground">
-                        Aucune action en attente.
-                      </p>
-                    )}
-                  </CardPanel>
-                </Card>
-              </CardFrame>
-
-              <CardFrame>
-                <CardFrameHeader>
-                  <CardFrameTitle>Derniers entretiens</CardFrameTitle>
-                  <CardFrameDescription>
-                    Reprendre, débriefer ou relire
-                  </CardFrameDescription>
-                </CardFrameHeader>
-                <Card>
-                  <CardPanel className="py-1">
-                    {recent.length ? (
-                      <ul className="divide-y">
-                        {recent.map((interview) => {
-                          const meta = INTERVIEW_STATUS_META[interview.status]
-                          return (
-                            <li key={interview.id}>
-                              <Link
-                                href={`/interviews/${interview.id}`}
-                                className="flex items-center gap-3 py-3 hover:text-foreground"
-                              >
-                                <div className="flex min-w-0 flex-1 flex-col">
-                                  <span className="truncate text-sm font-medium">
-                                    {interview.prospect.establishment}
-                                  </span>
-                                  <span className="text-xs text-muted-foreground">
-                                    {formatDateTime(
-                                      interview.startedAt ?? interview.createdAt
-                                    )}
-                                  </span>
-                                </div>
-                                <Badge variant="outline">
-                                  <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                      "size-1.5 rounded-full",
-                                      meta.dot
-                                    )}
-                                  />
-                                  {meta.label}
-                                </Badge>
-                              </Link>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    ) : (
-                      <p className="py-6 text-center text-sm text-muted-foreground">
-                        Aucun entretien pour l&apos;instant.
-                      </p>
-                    )}
-                  </CardPanel>
-                </Card>
-              </CardFrame>
-            </div>
-          </>
-        )}
+            <Section
+              title="À relancer"
+              description="Vos prospects en cours sans prochaine action"
+              href="/prospects?responsable=moi"
+            >
+              {idle.length ? (
+                <ul className="flex flex-col py-1">
+                  {idle.slice(0, 6).map((p) => (
+                    <li key={p.id}>
+                      <Link
+                        href={`/prospects/${p.id}`}
+                        className="-mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-accent"
+                      >
+                        <span className="truncate">{p.establishment}</span>
+                        <StatusBadge status={p.status} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Nothing text="Chaque prospect a sa prochaine action." />
+              )}
+            </Section>
+          </div>
+        </div>
       </main>
     </>
-  )
-}
-
-function Kpi({
-  icon,
-  label,
-  value,
-  href,
-  tone,
-}: {
-  icon: IconSvgElement
-  label: string
-  value: React.ReactNode
-  href?: string
-  tone?: "danger"
-}) {
-  const content = (
-    <CardPanel className="flex flex-col gap-2">
-      <span className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Icon icon={icon} className="size-4" />
-        {label}
-      </span>
-      <span
-        className={cn(
-          "font-heading text-3xl font-semibold tracking-tight tabular-nums",
-          tone === "danger" && "text-destructive-foreground"
-        )}
-      >
-        {value}
-      </span>
-    </CardPanel>
-  )
-  return (
-    <Card className={cn(href && "transition-colors hover:bg-accent/40")}>
-      {href ? <Link href={href}>{content}</Link> : content}
-    </Card>
-  )
-}
-
-function RateMeter({ label, rate }: { label: string; rate: Rate }) {
-  return (
-    <Meter value={rate.positive} max={Math.max(rate.total, 1)}>
-      <div className="flex items-center justify-between gap-2">
-        <MeterLabel>{label}</MeterLabel>
-        <span className="text-sm text-muted-foreground tabular-nums">
-          {rate.total ? `${rate.positive} / ${rate.total}` : "—"}
-        </span>
-      </div>
-      <MeterTrack>
-        <MeterIndicator />
-      </MeterTrack>
-    </Meter>
   )
 }

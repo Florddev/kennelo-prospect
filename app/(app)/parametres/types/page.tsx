@@ -18,7 +18,9 @@ export default async function EstablishmentTypesPage() {
   ])
   return (
     <>
-      <PageHeader items={[{ label: "Types d'établissement" }]} />
+      <PageHeader
+        items={[{ label: "Paramètres" }, { label: "Types d'établissement" }]}
+      />
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
         <PageTitle
           title="Types d'établissement"

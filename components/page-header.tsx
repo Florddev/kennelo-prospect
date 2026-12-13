@@ -14,16 +14,21 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 
 export type Crumb = { label: string; href?: string }
 
-/** En-tête collant : fil d'Ariane à gauche, actions de la page à droite */
+/**
+ * En-tête collant : fil d'Ariane et, à sa suite, les vues de la page
+ * (onglets, périmètre) ; actions de la page à droite
+ */
 export function PageHeader({
   items,
+  views,
   children,
 }: {
   items: Crumb[]
+  views?: React.ReactNode
   children?: React.ReactNode
 }) {
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md md:px-6">
+    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-md md:rounded-t-xl md:px-4">
       <SidebarTrigger className="-ms-1.5" />
       <Separator orientation="vertical" className="me-1 h-4" />
       <Breadcrumb className="min-w-0">
@@ -49,6 +54,11 @@ export function PageHeader({
           ))}
         </BreadcrumbList>
       </Breadcrumb>
+      {views && (
+        <div className="ms-2 flex min-w-0 items-center gap-2 overflow-x-auto">
+          {views}
+        </div>
+      )}
       {children && (
         <div className="ms-auto flex shrink-0 items-center gap-2">
           {children}

@@ -51,6 +51,20 @@ Toute l'app demande une connexion.
 
 Après 5 mots de passe faux, l'adresse e-mail est bloquée pendant 15 minutes.
 
+## Navigation
+
+L'application suit l'organisation d'un outil comme Linear :
+
+- **En haut de la barre latérale** : le menu Kennelo (compte, paramètres, thème, déconnexion), la recherche (⌘K) et le bouton de création (nouveau prospect, nouveau document).
+- **Espace personnel** : Accueil (sa journée : actions du jour, semaine à venir, prospects à relancer), Mes actions, Mes prospects, Mon agenda.
+- **Prospection** (section repliable) : Prospects, Actions, Statistiques.
+- **Documents** : l'arborescence ; le titre de la section ouvre la liste.
+- **Paramètres** (`/parametres`) : la barre latérale affiche alors la navigation des réglages (profil, grilles d'entretien, types d'établissement, équipe).
+
+Chaque page de données propose ses **vues** dans son en-tête : Prospects en Liste, Pipeline ou Carte, Actions en Liste ou Agenda. Un filtre **Tous / Les miens** (`?responsable=moi`) s'applique à toutes ces vues. « Les miens » désigne les prospects dont on est responsable. Pour les actions, ce sont celles de ces prospects, plus celles qu'on a créées sur un prospect sans responsable.
+
+Raccourcis : **⌘K** (ou Ctrl+K) ouvre la palette, qui permet d'aller à une page, de trouver un prospect ou un document, et de créer. **C** crée un prospect, **D** change de thème. Les anciennes adresses (`/pipeline`, `/carte`, `/grille`, `/equipe`…) redirigent vers les nouvelles.
+
 ## Carte
 
 La page **Carte** place chaque prospect d'après son adresse. Le serveur cherche la position auprès de la [Géoplateforme de l'IGN](https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage) (adresses françaises, gratuit, sans clé) quand un prospect est créé ou que son adresse change. Les prospects encore sans position sont localisés à l'ouverture de la carte. Le champ « Coordonnées GPS » du formulaire est prioritaire sur l'adresse, par exemple pour un lieu-dit.

@@ -30,7 +30,7 @@ export default async function AccountPage() {
 
   return (
     <>
-      <PageHeader items={[{ label: "Mon compte" }]} />
+      <PageHeader items={[{ label: "Paramètres" }, { label: "Mon compte" }]} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
         <PageTitle
           title="Mon compte"

@@ -52,9 +52,11 @@ type Props = {
   defaultStatus?: ProspectStatus
   /** Après création, reste sur la page au lieu d'ouvrir la fiche */
   stayOnPage?: boolean
-  /** Élément déclencheur, ex. <Button /> */
-  render: React.ReactElement
-  children: React.ReactNode
+  /** Élément déclencheur, ex. <Button /> ; absent : ouverture pilotée par `open` */
+  render?: React.ReactElement
+  children?: React.ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 export function ProspectFormDialog({
@@ -63,6 +65,8 @@ export function ProspectFormDialog({
   stayOnPage = false,
   render,
   children,
+  open: controlledOpen,
+  onOpenChange,
 }: Props) {
   const router = useRouter()
   const { me, members } = useTeam()
@@ -73,7 +77,9 @@ export function ProspectFormDialog({
       .filter((m) => m.status === "active" || m.id === prospect?.ownerId)
       .map((m) => ({ value: m.id, label: m.name })),
   ]
-  const [open, setOpen] = useState(false)
+  const [localOpen, setLocalOpen] = useState(false)
+  const open = controlledOpen ?? localOpen
+  const setOpen = onOpenChange ?? setLocalOpen
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, startTransition] = useTransition()
 
@@ -105,7 +111,7 @@ export function ProspectFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={render}>{children}</DialogTrigger>
+      {render && <DialogTrigger render={render}>{children}</DialogTrigger>}
       <DialogPopup className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>

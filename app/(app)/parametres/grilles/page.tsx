@@ -20,7 +20,9 @@ export default async function GridsPage() {
 
   return (
     <>
-      <PageHeader items={[{ label: "Grilles d'entretien" }]}>
+      <PageHeader
+        items={[{ label: "Paramètres" }, { label: "Grilles d'entretien" }]}
+      >
         <NewGridDialog
           grids={grids.map((g) => ({ id: g.id, title: g.title }))}
         />
@@ -28,7 +30,7 @@ export default async function GridsPage() {
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-6">
         <PageTitle
           title="Grilles d'entretien"
-          description="Un entretien utilise la grille associée au type du prospect, sinon la grille par défaut. Une partie partagée entre plusieurs grilles est un bloc commun : la modifier les modifie toutes."
+          description="Au lancement d’un entretien, on coche les grilles à combiner : les grilles générales (sans type) et celles des activités du prospect sont proposées. Une partie partagée entre plusieurs grilles est un bloc commun : la modifier les modifie toutes."
         />
         <div className="grid gap-4 md:grid-cols-2">
           {grids.map((grid) => (
@@ -40,7 +42,7 @@ export default async function GridsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <Link
-                      href={`/grille/${grid.id}`}
+                      href={`/parametres/grilles/${grid.id}`}
                       className="font-heading font-semibold after:absolute after:inset-0"
                     >
                       {grid.title}

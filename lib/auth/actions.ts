@@ -186,7 +186,7 @@ export async function generateApiToken() {
     .update(users)
     .set({ apiTokenHash: hashToken(token), apiTokenCreatedAt: new Date() })
     .where(eq(users.id, user.id))
-  revalidatePath("/compte")
+  revalidatePath("/parametres/compte")
   return token
 }
 
@@ -196,5 +196,5 @@ export async function revokeApiToken() {
     .update(users)
     .set({ apiTokenHash: null, apiTokenCreatedAt: null })
     .where(eq(users.id, user.id))
-  revalidatePath("/compte")
+  revalidatePath("/parametres/compte")
 }

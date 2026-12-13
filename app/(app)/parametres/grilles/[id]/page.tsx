@@ -40,7 +40,8 @@ export default async function GridEditPage({ params }: Props) {
     <>
       <PageHeader
         items={[
-          { label: "Grilles d'entretien", href: "/grille" },
+          { label: "Paramètres" },
+          { label: "Grilles d'entretien", href: "/parametres/grilles" },
           { label: detail.title },
         ]}
       />
