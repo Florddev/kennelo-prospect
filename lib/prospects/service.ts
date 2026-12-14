@@ -19,6 +19,7 @@ import {
 } from "./constants"
 import { logStatusChange } from "./history"
 import { locateProspect, locationFor } from "./location"
+import { placeIdFor } from "./place"
 import type { ActivityInput, ProspectInput } from "./validation"
 
 export type ServiceResult<T = object> =
@@ -62,7 +63,11 @@ export async function insertProspect({
 
   const [created] = await db
     .insert(prospects)
-    .values({ ...data, ...locationFor(coordinates, data) })
+    .values({
+      ...data,
+      ...locationFor(coordinates, data),
+      googlePlaceId: await placeIdFor(data.googleMapsUrl),
+    })
     .returning({ id: prospects.id })
   await locateProspect(created.id)
   revalidateProspect(created.id)
@@ -83,6 +88,8 @@ export async function editProspect(
       postalCode: true,
       city: true,
       geoSource: true,
+      googleMapsUrl: true,
+      googlePlaceId: true,
     },
   })
   if (!current) return { ok: false, message: "Prospect introuvable" }
@@ -96,7 +103,11 @@ export async function editProspect(
 
   await db
     .update(prospects)
-    .set({ ...data, ...locationFor(coordinates, data, current) })
+    .set({
+      ...data,
+      ...locationFor(coordinates, data, current),
+      googlePlaceId: await placeIdFor(data.googleMapsUrl, current),
+    })
     .where(eq(prospects.id, id))
   await locateProspect(id)
   if (current.status !== data.status)

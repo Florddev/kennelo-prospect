@@ -42,7 +42,10 @@ const prospectFields = {
   contactRole: text("Rôle de l'interlocuteur (gérante, directeur…)"),
   phone: text("Téléphone"),
   email: text("E-mail"),
-  website: text("Site web ou page (Google Maps, Facebook…)"),
+  website: text("Site web ou page (Facebook…)"),
+  googleMapsUrl: text(
+    "Lien de la fiche Google Maps (www.google.com/maps/place/… ou maps.app.goo.gl/…) ou son identifiant de lieu (place ID). Sert à afficher photos, note et horaires. Chaîne vide = retirer."
+  ),
   address: text("Rue"),
   postalCode: text("Code postal"),
   city: text("Ville"),

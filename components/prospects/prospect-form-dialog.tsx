@@ -255,6 +255,18 @@ export function ProspectFormDialog({
                 />
                 <FieldError />
               </Field>
+              <Field name="googleMapsUrl" className="sm:col-span-2">
+                <FieldLabel>Fiche Google Maps</FieldLabel>
+                <Input
+                  defaultValue={prospect?.googleMapsUrl ?? ""}
+                  placeholder="https://maps.app.goo.gl/…"
+                />
+                <FieldDescription>
+                  Lien copié depuis « Partager » sur la fiche, ou son
+                  identifiant de lieu. Affiche photos, note et horaires.
+                </FieldDescription>
+                <FieldError />
+              </Field>
             </Fieldset>
 
             <Fieldset className="grid gap-4 sm:grid-cols-[8rem_1fr]">

@@ -83,6 +83,10 @@ export const prospects = sqliteTable(
     phone: text("phone"),
     email: text("email"),
     website: text("website"),
+    // Fiche Google Maps : lien ou identifiant collé, et l'identifiant de lieu
+    // (place ID) qu'on en déduit pour afficher photos, note et horaires
+    googleMapsUrl: text("google_maps_url"),
+    googlePlaceId: text("google_place_id"),
     address: text("address"),
     postalCode: text("postal_code"),
     city: text("city"),

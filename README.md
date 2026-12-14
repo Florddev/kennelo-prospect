@@ -87,6 +87,26 @@ Quelques règles de calcul :
 
 Les couleurs des graphiques viennent d'une palette vérifiée pour le daltonisme, en clair comme en sombre (variables `--dv-*` dans `app/globals.css`). Chaque graphique a une vue tableau (« Voir les données »).
 
+## Fiche Google Maps
+
+Chaque prospect peut avoir une **fiche Google Maps**. On y colle le lien copié depuis « Partager » sur Google Maps (`maps.app.goo.gl/…` ou `google.com/maps/place/…`), ou directement l'identifiant de lieu (place ID). À l'enregistrement, le serveur en déduit l'identifiant de lieu. Si le lien ne le contient pas, il le cherche d'après le nom et la position lus dans le lien.
+
+Avec une clé **`GOOGLE_MAPS_API_KEY`** (variable d'environnement du serveur), la fiche du prospect affiche :
+
+- les photos, la note et le nombre d'avis ;
+- s'il est ouvert en ce moment, et ses horaires ;
+- le téléphone et le site connus de Google.
+
+Un aperçu (photos, note) apparaît aussi quand on sélectionne le prospect sur la carte.
+
+La clé est une clé Google Cloud avec l'API **Places (New)** activée. Cette API est payante au-delà du crédit mensuel offert par Google. Pour limiter les appels :
+
+- seul l'identifiant de lieu est enregistré ;
+- les détails sont gardés une heure en mémoire ;
+- les photos passent par `/api/places/photo`, qui ne transmet jamais la clé au navigateur.
+
+Sans clé, seul le lien « Ouvrir dans Google Maps » est proposé.
+
 ## Carte
 
 La page **Carte** place chaque prospect d'après son adresse. Le serveur cherche la position auprès de la [Géoplateforme de l'IGN](https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage) (adresses françaises, gratuit, sans clé) quand un prospect est créé ou que son adresse change. Les prospects encore sans position sont localisés à l'ouverture de la carte. Le champ « Coordonnées GPS » du formulaire est prioritaire sur l'adresse, par exemple pour un lieu-dit.

@@ -16,11 +16,15 @@ import type { IconSvgElement } from "@hugeicons/react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { Suspense } from "react"
 
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button"
 import { StartInterviewButton } from "@/components/interview/start-interview"
 import { NewDocumentButton } from "@/components/documents/new-document-button"
 import { Icon } from "@/components/icon"
+import { PlaceCard } from "@/components/places/place-card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { getProspectPlace } from "@/lib/places/prospect-place"
 import { OwnerName } from "@/components/owner-avatar"
 import { PageHeader, PageTitle } from "@/components/page-header"
 import { ActivityForm } from "@/components/prospects/activity-form"
@@ -484,6 +488,25 @@ export default async function ProspectPage({ params }: Props) {
               </Card>
             </CardFrame>
 
+            {prospect.googleMapsUrl && (
+              <CardFrame>
+                <CardFrameHeader>
+                  <CardFrameTitle>Google Maps</CardFrameTitle>
+                </CardFrameHeader>
+                <Card>
+                  <CardPanel>
+                    <Suspense
+                      fallback={
+                        <Skeleton className="aspect-video w-full rounded-lg" />
+                      }
+                    >
+                      <ProspectPlaceCard id={prospect.id} />
+                    </Suspense>
+                  </CardPanel>
+                </Card>
+              </CardFrame>
+            )}
+
             <CardFrame>
               <CardFrameHeader>
                 <CardFrameTitle>Fiche</CardFrameTitle>
@@ -569,4 +592,9 @@ function InfoRow({
       </div>
     </div>
   )
+}
+
+async function ProspectPlaceCard({ id }: { id: string }) {
+  const place = await getProspectPlace(id)
+  return place ? <PlaceCard place={place} /> : null
 }

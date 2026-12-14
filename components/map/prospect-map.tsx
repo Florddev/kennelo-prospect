@@ -20,6 +20,7 @@ import {
 } from "react"
 
 import { Icon } from "@/components/icon"
+import { PlacePreview } from "@/components/places/place-card"
 import {
   filterProspects,
   MapFilterBar,
@@ -167,7 +168,7 @@ export function ProspectMap({
   const open = (id: string) => setOpened({ id, open: true })
 
   return (
-    <div className="flex h-[calc(100svh-3rem)] md:h-[calc(100svh-4rem)] min-w-0 flex-col">
+    <div className="flex h-[calc(100svh-3rem)] min-w-0 flex-col md:h-[calc(100svh-4rem)]">
       <MapFilterBar
         filters={filters}
         onChange={setFilters}
@@ -391,6 +392,8 @@ function SelectedCard({
           <OwnerName ownerId={p.ownerId} />
         </span>
       </div>
+
+      {p.googleMapsUrl && <PlacePreview prospectId={p.id} />}
 
       <div className="space-y-1 text-muted-foreground">
         {addressOf(p) && <p>{addressOf(p)}</p>}

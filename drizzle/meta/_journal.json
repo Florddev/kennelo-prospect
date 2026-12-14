@@ -64,6 +64,13 @@
       "when": 1797236801276,
       "tag": "0008_compte_vues",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797241157739,
+      "tag": "0009_google_maps",
+      "breakpoints": true
     }
   ]
 }
