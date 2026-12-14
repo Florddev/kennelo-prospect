@@ -152,6 +152,8 @@ Sans fiche Maps, il utilise la position du prospect.
 
 Le bouton **Masquer la liste** laisse toute la place à la carte (`?liste=masquee`). Comme les autres réglages d'affichage, il est retenu par « Définir par défaut ».
 
+Chaque prospect de la liste montre la première photo de sa fiche Google Maps (avec la clé d'API ; sinon l'icône de son site ou ses initiales), ses activités, sa ville, son statut, sa prochaine action (en rouge si elle est en retard) et son responsable. Au survol d'un point, un aperçu affiche la photo, l'adresse, le téléphone et la prochaine action. Les photos ne sont chargées qu'à l'affichage, et leur adresse est gardée 1 h côté serveur pour limiter les appels facturés par Google.
+
 
 La page **Carte** place chaque prospect d'après son adresse. Le serveur cherche la position auprès de la [Géoplateforme de l'IGN](https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage) (adresses françaises, gratuit, sans clé) quand un prospect est créé ou que son adresse change. Les prospects encore sans position sont localisés à l'ouverture de la carte. Le champ « Coordonnées GPS » du formulaire est prioritaire sur l'adresse, par exemple pour un lieu-dit.
 

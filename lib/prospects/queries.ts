@@ -16,8 +16,10 @@ import { db } from "@/lib/db"
 import { activities, prospects } from "@/lib/db/schema"
 import { loadGridVersions } from "@/lib/grid/service"
 import { engagementLevel } from "@/lib/interviews/answers"
+import { placesEnabled } from "@/lib/places/google"
 
 import { PROSPECT_STATUSES, type ProspectStatus } from "./constants"
+import { prospectIconUrl } from "./icon"
 
 export function isProspectStatus(value: unknown): value is ProspectStatus {
   return PROSPECT_STATUSES.includes(value as ProspectStatus)
@@ -119,6 +121,7 @@ export async function listBoardProspects(ownerId?: string) {
 
   // Les réponses d'entretien restent côté serveur : seul le niveau
   // d'engagement (partie 8 de la grille) est envoyé au tableau
+  const photos = placesEnabled()
   return rows.map(({ interviews, ...prospect }) => {
     const latest = interviews[0]
     const rated = interviews.find((i) =>
@@ -127,6 +130,12 @@ export async function listBoardProspects(ownerId?: string) {
     return {
       ...prospect,
       interview: latest ? { id: latest.id, status: latest.status } : null,
+      iconUrl: prospectIconUrl(prospect),
+      /** Première photo de sa fiche Google Maps, si la clé est configurée */
+      photoUrl:
+        photos && prospect.googleMapsUrl
+          ? `/api/prospects/${prospect.id}/photo`
+          : null,
       engagement: rated
         ? engagementLevel(grids.get(rated.gridVersion)!, rated.answers)
         : null,

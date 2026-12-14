@@ -236,9 +236,26 @@ export async function getPlaceDetails(
 export const PHOTO_NAME = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/
 
 /** Adresse temporaire de l'image chez Google (sans la clé) */
+// Adresse d'une photo chez Google, gardée 1 h : chaque demande est facturée
+const photoCache = ((
+  globalThis as { placePhotoCache?: Map<string, unknown> }
+).placePhotoCache ??= new Map()) as Map<string, { at: number; url: string }>
+
 export async function photoUrl(name: string, width: number) {
   const key = apiKey()
   if (!key || !PHOTO_NAME.test(name)) return null
+  const cacheKey = `${name}|${width}`
+  const hit = photoCache.get(cacheKey)
+  if (hit && Date.now() - hit.at < TTL) return hit.url
+  const url = await fetchPhotoUrl(key, name, width).catch(() => null)
+  if (url) {
+    if (photoCache.size > 2000) photoCache.clear()
+    photoCache.set(cacheKey, { at: Date.now(), url })
+  }
+  return url
+}
+
+async function fetchPhotoUrl(key: string, name: string, width: number) {
   const response = await fetch(
     `${API}/${name}/media?maxWidthPx=${width}&skipHttpRedirect=true`,
     {
