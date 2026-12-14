@@ -200,12 +200,13 @@ async function iconOf(site: URL) {
 // ─── Mise à jour ─────────────────────────────────────────────────────────
 
 /** Faut-il chercher (ou rechercher) l'icône de ce prospect ? */
-export function iconPending(p: IconState) {
+export function iconPending(p: IconState & { googlePlaceId?: string | null }) {
   if (p.iconStatus === null) return true
-  return (
-    p.iconStatus === "none" &&
-    (!p.iconCheckedAt || Date.now() - p.iconCheckedAt.getTime() > RETRY_AFTER)
-  )
+  if (p.iconStatus !== "none") return false
+  // Avec la clé Google, la fiche Maps peut donner le site : on réessaie
+  // dès le lendemain (la clé a pu être ajoutée depuis la dernière recherche)
+  const wait = p.googlePlaceId && placesEnabled() ? DAY : RETRY_AFTER
+  return !p.iconCheckedAt || Date.now() - p.iconCheckedAt.getTime() > wait
 }
 
 /** Icône trouvée mais ancienne : on la revérifie en arrière-plan */

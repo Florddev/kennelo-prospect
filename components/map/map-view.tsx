@@ -48,6 +48,8 @@ export function MapView({
 }) {
   const container = useRef<HTMLDivElement>(null)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
+  // Carte impossible à créer (WebGL2 absent ou désactivé, script non chargé)
+  const [failure, setFailure] = useState<"webgl" | "other" | null>(null)
   const { resolvedTheme } = useTheme()
   const style = STYLES[resolvedTheme === "dark" ? "dark" : "light"]
   const appliedStyle = useRef(style)
@@ -67,18 +69,29 @@ export function MapView({
   useEffect(() => {
     let cancelled = false
     let map: MapLibre | undefined
-    void import("maplibre-gl").then((lib) => {
-      if (cancelled || !container.current) return
-      lib.setWorkerUrl("/vendor/maplibre-worker")
-      map = new lib.Map({
-        container: container.current,
-        style: appliedStyle.current,
-        ...FRANCE,
-        attributionControl: { compact: true },
+    import("maplibre-gl")
+      .then((lib) => {
+        if (cancelled || !container.current) return
+        lib.setWorkerUrl("/vendor/maplibre-worker")
+        try {
+          map = new lib.Map({
+            container: container.current,
+            style: appliedStyle.current,
+            ...FRANCE,
+            attributionControl: { compact: true },
+          })
+        } catch (error) {
+          console.warn("Carte indisponible :", error)
+          setFailure(/webgl/i.test(String(error)) ? "webgl" : "other")
+          return
+        }
+        map.addControl(new lib.NavigationControl({ showCompass: false }))
+        setLoaded({ map, lib })
       })
-      map.addControl(new lib.NavigationControl({ showCompass: false }))
-      setLoaded({ map, lib })
-    })
+      .catch((error) => {
+        console.warn("Carte indisponible :", error)
+        if (!cancelled) setFailure("other")
+      })
     return () => {
       cancelled = true
       map?.remove()
@@ -159,6 +172,28 @@ export function MapView({
       loaded.map.off("click", onClick)
     }
   }, [loaded])
+
+  if (failure)
+    return (
+      <div className="absolute inset-0 flex items-center justify-center p-6">
+        <div className="flex max-w-sm flex-col items-center gap-2 text-center text-sm">
+          <p className="font-medium">La carte ne peut pas s’afficher</p>
+          <p className="text-muted-foreground">
+            {failure === "webgl"
+              ? "Ce navigateur n’a pas accès à WebGL2, nécessaire pour dessiner la carte. Activez l’accélération matérielle dans ses réglages, puis rechargez la page, ou ouvrez-la dans un autre navigateur."
+              : "Le module de carte n’a pas pu se charger. Rechargez la page ; si le problème persiste, essayez un autre navigateur."}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-1"
+            onClick={() => window.location.reload()}
+          >
+            Recharger
+          </Button>
+        </div>
+      </div>
+    )
 
   return (
     <div className="absolute inset-0">
