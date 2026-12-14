@@ -1,10 +1,12 @@
 import { eq } from "drizzle-orm"
+import { after } from "next/server"
 
 import { getCurrentUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { prospects } from "@/lib/db/schema"
 import {
   iconPending,
+  iconStale,
   readProspectIcon,
   refreshProspectIcon,
 } from "@/lib/prospects/icon"
@@ -31,6 +33,8 @@ export async function GET(
       refreshProspectIcon(id).catch(() => false),
       new Promise((resolve) => setTimeout(resolve, WAIT)),
     ])
+  else if (iconStale(prospect))
+    after(() => refreshProspectIcon(id).catch(() => false))
 
   const icon = await readProspectIcon(id)
   const versioned = new URL(request.url).searchParams.has("v")

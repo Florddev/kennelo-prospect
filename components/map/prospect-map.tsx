@@ -21,6 +21,7 @@ import {
 
 import { Icon } from "@/components/icon"
 import { PlacePreview } from "@/components/places/place-card"
+import { directionsUrl } from "@/lib/places/input"
 import {
   filterProspects,
   MapFilterBar,
@@ -359,7 +360,7 @@ function SelectedCard({
 }) {
   const { format: formatSegments } = useEstablishmentTypes()
   const next = pendingActions(p.activities)[0]
-  const destination = `${p.latitude},${p.longitude}`
+  const directions = directionsUrl(p)
 
   return (
     <Card className="absolute top-3 left-3 z-10 w-80 max-w-[calc(100%-4.5rem)] gap-3 p-4 text-sm shadow-lg">
@@ -431,7 +432,7 @@ function SelectedCard({
           variant="outline"
           render={
             <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${destination}`}
+              href={directions ?? undefined}
               target="_blank"
               rel="noreferrer"
             />

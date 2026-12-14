@@ -11,7 +11,11 @@ import { prospects } from "@/lib/db/schema"
 import { safeFetch } from "@/lib/net/safe-fetch"
 import { getPlaceDetails, placesEnabled } from "@/lib/places/google"
 
-const RETRY_AFTER = 7 * 24 * 60 * 60 * 1000
+const DAY = 24 * 60 * 60 * 1000
+/** Sans icône trouvée, nouvel essai au bout d'une semaine */
+const RETRY_AFTER = 7 * DAY
+/** Icône trouvée : revérifiée chaque mois (le site a pu changer de logo) */
+const REFRESH_AFTER = 30 * DAY
 const MAX_ICON = 512 * 1024
 
 type IconSource = {
@@ -204,6 +208,14 @@ export function iconPending(p: IconState) {
   )
 }
 
+/** Icône trouvée mais ancienne : on la revérifie en arrière-plan */
+export function iconStale(p: IconState) {
+  return (
+    p.iconStatus === "found" &&
+    (!p.iconCheckedAt || Date.now() - p.iconCheckedAt.getTime() > REFRESH_AFTER)
+  )
+}
+
 const running = new Map<string, Promise<boolean>>()
 
 /** Cherche l'icône du prospect et l'enregistre ; true si elle est trouvée */
@@ -219,7 +231,12 @@ export function refreshProspectIcon(id: string) {
 async function findAndStore(id: string) {
   const prospect = await db.query.prospects.findFirst({
     where: eq(prospects.id, id),
-    columns: { website: true, email: true, googlePlaceId: true },
+    columns: {
+      website: true,
+      email: true,
+      googlePlaceId: true,
+      iconStatus: true,
+    },
   })
   if (!prospect) return false
 
@@ -229,15 +246,21 @@ async function findAndStore(id: string) {
     if (icon) break
   }
 
+  // Revérification sans résultat (site injoignable…) : on garde l'icône connue.
+  // Si le site a changé, le statut a été remis à vide et l'ancienne part.
+  const keep = !icon && prospect.iconStatus === "found"
   if (icon) {
     await mkdir(dir(), { recursive: true })
     await writeFile(fileOf(id), icon.data)
-  } else {
+  } else if (!keep) {
     await rm(fileOf(id), { force: true })
   }
   await db
     .update(prospects)
-    .set({ iconStatus: icon ? "found" : "none", iconCheckedAt: new Date() })
+    .set({
+      iconStatus: icon || keep ? "found" : "none",
+      iconCheckedAt: new Date(),
+    })
     .where(eq(prospects.id, id))
   return icon !== null
 }

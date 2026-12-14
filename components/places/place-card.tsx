@@ -4,6 +4,7 @@ import {
   Clock01Icon,
   GoogleMapsIcon,
   LinkSquare02Icon,
+  Navigation03Icon,
   StarIcon,
 } from "@hugeicons/core-free-icons"
 import { useEffect, useState } from "react"
@@ -204,7 +205,18 @@ export function PlaceCard({ place }: { place: ProspectPlace }) {
           )}
         </p>
       )}
-      <OpenLink href={place.link} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <OpenLink href={place.link} />
+        <a
+          href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(details.name)}&destination_place_id=${encodeURIComponent(details.id)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground hover:underline"
+        >
+          <Icon icon={Navigation03Icon} className="size-4" />
+          Itinéraire
+        </a>
+      </div>
       <Attribution photos={details.photos} />
     </div>
   )

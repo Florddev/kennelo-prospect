@@ -104,6 +104,7 @@ Quand la recherche se fait :
 - **À l'enregistrement** : si le site, l'e-mail ou la fiche Maps change, la recherche se fait après la réponse, sans faire attendre.
 - **Au premier affichage** : c'est le cas des prospects déjà existants.
 - **Sans résultat** : une nouvelle tentative a lieu au bout de 7 jours.
+- **Icône trouvée** : elle est revérifiée tous les 30 jours, en arrière-plan. Si le site ne répond pas, l'icône connue est gardée.
 
 Sans icône, l'avatar garde les initiales. Les requêtes ne visent que le web public : les adresses locales ou privées sont refusées.
 
@@ -126,6 +127,14 @@ La clé est une clé Google Cloud avec l'API **Places (New)** activée. Cette AP
 - les photos passent par `/api/places/photo`, qui ne transmet jamais la clé au navigateur.
 
 Sans clé, seul le lien « Ouvrir dans Google Maps » est proposé.
+
+Le bouton **Itinéraire** (carte de l'app, bloc Google Maps de la fiche) mène à la fiche Maps du prospect quand elle est renseignée, et non à de simples coordonnées. Selon ce qu'on sait, il utilise :
+
+- son identifiant de lieu ;
+- sinon le nom lu dans le lien ;
+- sinon il ouvre la fiche elle-même.
+
+Sans fiche Maps, il utilise la position du prospect.
 
 ## Carte
 
