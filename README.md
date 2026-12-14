@@ -138,6 +138,9 @@ Sans fiche Maps, il utilise la position du prospect.
 
 ## Carte
 
+Le bouton **Masquer la liste** laisse toute la place à la carte (`?liste=masquee`). Comme les autres réglages d'affichage, il est retenu par « Définir par défaut ».
+
+
 La page **Carte** place chaque prospect d'après son adresse. Le serveur cherche la position auprès de la [Géoplateforme de l'IGN](https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage) (adresses françaises, gratuit, sans clé) quand un prospect est créé ou que son adresse change. Les prospects encore sans position sont localisés à l'ouverture de la carte. Le champ « Coordonnées GPS » du formulaire est prioritaire sur l'adresse, par exemple pour un lieu-dit.
 
 La couleur d'un point donne le statut ; un point creux signale un prospect « À contacter ». L'icône donne l'activité principale : maison pour une pension, soleil pour une garderie, ciseaux pour un toilettage. La légende et la barre de filtres trient par type, statut et responsable.
