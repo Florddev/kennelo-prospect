@@ -40,7 +40,7 @@ export const rpcError = (id: Message["id"], code: number, message: string) => ({
 })
 
 const toolList = TOOLS.map((t) => {
-  const inputSchema = z.toJSONSchema(t.input, { io: "input" })
+  const inputSchema = z.toJSONSchema(t.input.strict(), { io: "input" })
   delete inputSchema.$schema
   return {
     name: t.name,
@@ -63,7 +63,8 @@ async function callTool(params: Message["params"], ctx: ToolContext) {
     content: [{ type: "text", text: value }],
     isError,
   })
-  const args = tool.input.safeParse(params?.arguments ?? {})
+  // Un paramètre inconnu est refusé, plutôt qu'ignoré sans le dire
+  const args = tool.input.strict().safeParse(params?.arguments ?? {})
   if (!args.success)
     return text(`Arguments invalides : ${z.prettifyError(args.error)}`, true)
   try {

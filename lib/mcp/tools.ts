@@ -46,6 +46,9 @@ const prospectFields = {
   googleMapsUrl: text(
     "Lien de la fiche Google Maps (www.google.com/maps/place/… ou maps.app.goo.gl/…) ou son identifiant de lieu (place ID). Sert à afficher photos, note et horaires. Chaîne vide = retirer."
   ),
+  googlePlaceId: text(
+    "Identifiant de lieu Google (place ID, « ChIJ… ») : autre façon de renseigner la fiche, à la place de googleMapsUrl. Chaîne vide = retirer la fiche."
+  ),
   address: text("Rue"),
   postalCode: text("Code postal"),
   city: text("Ville"),
@@ -86,6 +89,19 @@ function toInput(p: Prospect) {
     // Seules les coordonnées saisies à la main sont des données du prospect
     coordinates: manualCoordinates(p),
   } as Record<string, unknown>
+}
+
+/** googlePlaceId est une autre façon de donner la fiche Google Maps */
+function withPlaceId<T extends { googleMapsUrl?: string }>(
+  args: T,
+  googlePlaceId: string | undefined
+) {
+  if (googlePlaceId === undefined) return args
+  if (args.googleMapsUrl !== undefined && args.googleMapsUrl !== googlePlaceId)
+    throw new ToolError(
+      "Donnez googleMapsUrl ou googlePlaceId, pas les deux : l'identifiant est déduit du lien"
+    )
+  return { ...args, googleMapsUrl: googlePlaceId }
 }
 
 /** Retire les champs non fournis, pour ne pas écraser les valeurs par défaut */
@@ -243,12 +259,15 @@ export const TOOLS: Tool[] = [
           "true pour créer malgré un prospect semblable (ex. deux sites d'une même enseigne)"
         ),
     }),
-    async run({ ownerEmail, allowDuplicate, ...args }, { user, origin }) {
+    async run(
+      { ownerEmail, allowDuplicate, googlePlaceId, ...args },
+      { user, origin }
+    ) {
       const data = parseOrThrow(prospectSchema, {
         ...Object.fromEntries(PROSPECT_KEYS.map((key) => [key, ""])),
         segments: [],
         status: "to_contact",
-        ...defined(args),
+        ...defined(withPlaceId(args, googlePlaceId)),
         ownerId: (await ownerIdFor(ownerEmail, user.id)) ?? "",
       })
       if (!allowDuplicate) {
@@ -278,12 +297,15 @@ export const TOOLS: Tool[] = [
         "Raison du changement de statut, gardée dans l'historique"
       ),
     }),
-    async run({ id, ownerEmail, statusNote, ...args }, { user, origin }) {
+    async run(
+      { id, ownerEmail, statusNote, googlePlaceId, ...args },
+      { user, origin }
+    ) {
       const current = await getProspect(id)
       if (!current) throw new ToolError("Prospect introuvable")
       const data = parseOrThrow(prospectSchema, {
         ...toInput(current),
-        ...defined(args),
+        ...defined(withPlaceId(args, googlePlaceId)),
         ownerId: (await ownerIdFor(ownerEmail, current.ownerId)) ?? "",
       })
       const result = await editProspect(id, data, user.id)

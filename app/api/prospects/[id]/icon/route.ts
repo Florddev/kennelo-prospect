@@ -24,7 +24,7 @@ export async function GET(
   const { id } = await ctx.params
   const prospect = await db.query.prospects.findFirst({
     where: eq(prospects.id, id),
-    columns: { iconStatus: true, iconCheckedAt: true },
+    columns: { iconStatus: true, iconCheckedAt: true, googlePlaceId: true },
   })
   if (!prospect) return new Response("Introuvable", { status: 404 })
 

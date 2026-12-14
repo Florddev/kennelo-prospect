@@ -128,6 +128,18 @@ La clé est une clé Google Cloud avec l'API **Places (New)** activée. Cette AP
 
 Sans clé, seul le lien « Ouvrir dans Google Maps » est proposé.
 
+**Obtenir la clé** :
+
+1. Sur [console.cloud.google.com](https://console.cloud.google.com), créez un projet et associez-lui un compte de facturation. Google l'exige même dans la limite des usages gratuits.
+2. Dans *API et services → Bibliothèque*, activez **Places API (New)**.
+3. Dans *API et services → Identifiants*, cliquez sur *Créer des identifiants → Clé API*.
+4. Restreignez la clé :
+   - *Restrictions d'API* : seulement Places API (New) ;
+   - *Restrictions d'application* : l'adresse IP du serveur.
+5. Ajoutez une alerte de budget dans *Facturation*.
+
+**Renseigner la clé** : ajoutez `GOOGLE_MAPS_API_KEY=…` aux variables d'environnement du serveur. Cela peut être un fichier `.env.local` à la racine du projet ou les variables de l'hébergeur. Redémarrez ensuite l'application.
+
 Le bouton **Itinéraire** (carte de l'app, bloc Google Maps de la fiche) mène à la fiche Maps du prospect quand elle est renseignée, et non à de simples coordonnées. Selon ce qu'on sait, il utilise :
 
 - son identifiant de lieu ;
