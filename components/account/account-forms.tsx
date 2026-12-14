@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react"
 
+import { AvatarCropper } from "@/components/account/avatar-cropper"
 import { ActionForm } from "@/components/action-form"
 import { CopyButton } from "@/components/copy-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -21,37 +22,6 @@ import {
 } from "@/lib/auth/actions"
 import { formatDateTime } from "@/lib/format"
 
-const AVATAR_SIZE = 256
-
-/** Recadre l'image au centre en carré et la réduit, en WebP (PNG à défaut) */
-async function squareImage(file: File) {
-  const bitmap = await createImageBitmap(file)
-  const side = Math.min(bitmap.width, bitmap.height)
-  const canvas = document.createElement("canvas")
-  canvas.width = canvas.height = AVATAR_SIZE
-  canvas
-    .getContext("2d")!
-    .drawImage(
-      bitmap,
-      (bitmap.width - side) / 2,
-      (bitmap.height - side) / 2,
-      side,
-      side,
-      0,
-      0,
-      AVATAR_SIZE,
-      AVATAR_SIZE
-    )
-  bitmap.close()
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Image illisible"))),
-      "image/webp",
-      0.85
-    )
-  )
-}
-
 export function AvatarForm({
   user,
 }: {
@@ -59,12 +29,15 @@ export function AvatarForm({
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [pending, startTransition] = useTransition()
+  // Image choisie, en cours de recadrage
+  const [file, setFile] = useState<File | null>(null)
 
   function send(blob: Blob | null) {
     startTransition(async () => {
       const formData = new FormData()
       if (blob) formData.set("avatar", blob, "avatar")
       const result = await updateAvatar(formData)
+      if (result.ok) setFile(null)
       toastManager.add(
         result.ok
           ? {
@@ -101,7 +74,7 @@ export function AvatarForm({
           )}
         </div>
         <p className="text-xs text-muted-foreground">
-          Image carrée de préférence ; elle est recadrée au centre.
+          Vous choisissez le cadrage avant d&apos;enregistrer.
         </p>
       </div>
       <input
@@ -109,16 +82,17 @@ export function AvatarForm({
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={async (event) => {
-          const file = event.target.files?.[0]
+        onChange={(event) => {
+          const chosen = event.target.files?.[0]
           event.target.value = ""
-          if (!file) return
-          try {
-            send(await squareImage(file))
-          } catch {
-            toastManager.add({ type: "error", title: "Image illisible" })
-          }
+          if (chosen) setFile(chosen)
         }}
+      />
+      <AvatarCropper
+        file={file}
+        pending={pending}
+        onCancel={() => setFile(null)}
+        onConfirm={send}
       />
     </CardPanel>
   )

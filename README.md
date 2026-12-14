@@ -42,7 +42,7 @@ Variables d'environnement facultatives :
 
 ## Comptes et accès
 
-Dans **Paramètres → Mon compte**, chacun peut changer son nom, sa photo de profil et son e-mail de connexion (confirmé par le mot de passe). La photo est recadrée en carré et réduite à 256 px dans le navigateur, puis rangée dans `DATA_DIR/avatars` (à sauvegarder avec la base).
+Dans **Paramètres → Mon compte**, chacun peut changer son nom, sa photo de profil et son e-mail de connexion (confirmé par le mot de passe). On choisit le cadrage (déplacement et zoom) avant d’enregistrer ; la photo est réduite à 256 px dans le navigateur, puis rangée dans `DATA_DIR/avatars` (à sauvegarder avec la base).
 
 Toute l'app demande une connexion.
 
