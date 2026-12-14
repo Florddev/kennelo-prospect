@@ -294,3 +294,49 @@
 .dark .maplibregl-ctrl-attrib-button {
   filter: invert(1);
 }
+
+/* Graphiques des statistiques : palette validée (catégorielle, séquentielle, statuts) */
+:root {
+  --dv-1: #257de0;
+  --dv-2: #f47230;
+  --dv-3: #00b894;
+  --dv-4: #f2a600;
+  --dv-5: #ee7fac;
+  --dv-6: #008a17;
+  --dv-seq-1: #84b9f3;
+  --dv-seq-2: #519ced;
+  --dv-seq-3: #257de0;
+  --dv-seq-4: #2370cd;
+  --dv-seq-5: #1757ac;
+  --dv-seq-6: #0e3d7e;
+  --dv-good: #0aac23;
+  --dv-warning: #fbb315;
+  --dv-critical: #dc3c3d;
+  --dv-neutral: #c2c2c2;
+  --dv-grid: #e7e7e7;
+  --dv-axis: #c2c2c2;
+  --dv-ink: #191919;
+  --dv-ink-2: #666666;
+}
+.dark {
+  --dv-1: #338ced;
+  --dv-2: #e76624;
+  --dv-3: #00a888;
+  --dv-4: #d28e05;
+  --dv-5: #e24d8b;
+  --dv-6: #0aac23;
+  --dv-seq-1: #1757ac;
+  --dv-seq-2: #1b64be;
+  --dv-seq-3: #257de0;
+  --dv-seq-4: #519ced;
+  --dv-seq-5: #84b9f3;
+  --dv-seq-6: #cce3fd;
+  --dv-good: #0aac23;
+  --dv-warning: #fbb315;
+  --dv-critical: #eb6263;
+  --dv-neutral: #474747;
+  --dv-grid: #303030;
+  --dv-axis: #474747;
+  --dv-ink: #efefef;
+  --dv-ink-2: #9c9c9c;
+}

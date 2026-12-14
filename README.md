@@ -65,6 +65,24 @@ Chaque page de données propose ses **vues** dans son en-tête : Prospects en Li
 
 Raccourcis : **⌘K** (ou Ctrl+K) ouvre la palette, qui permet d'aller à une page, de trouver un prospect ou un document, et de créer. **C** crée un prospect, **D** change de thème. Les anciennes adresses (`/pipeline`, `/carte`, `/grille`, `/equipe`…) redirigent vers les nouvelles.
 
+## Statistiques
+
+La page **Statistiques** a cinq onglets. Deux filtres s'appliquent à tous : la **période** (`?periode=30j`, `90j` par défaut, `12m`, `tout`) et **Tous / Les miens**.
+
+- **Vue d'ensemble** : les chiffres clés, l'entonnoir de prospection, la faisabilité en bref, le rythme des échanges et le pipeline actuel.
+- **Prospection** : appels, e-mails et rendez-vous ; le taux de passage d'une étape à l'autre ; le résultat des appels ; l'étape où s'arrêtent les prospects perdus ; la performance des sources ; un tableau par membre de l'équipe.
+- **Faisabilité** : une lecture d'ensemble (favorable, mitigée ou défavorable) ; l'acceptation du prix, de la commission et des frais clients ; le niveau d'engagement ; les signaux du débrief.
+- **Territoires** : le volume, le taux d'entretien et l'engagement par région et par type d'établissement. La région est déduite du code postal ; la Corse et l'outre-mer sont gérés.
+- **Réponses** : on choisit une question de grille et on voit la répartition de ses réponses, croisée par type d'établissement. Pour un champ numérique, on voit sa moyenne, sa médiane et sa distribution ; pour un champ libre, les dernières réponses.
+
+Quelques règles de calcul :
+
+- Les prospects comptés sont ceux **ajoutés sur la période**. Les échanges et les entretiens sont ceux **faits sur la période**.
+- L'étape atteinte par un prospect est la plus avancée de son historique de statuts. Un prospect perdu compte donc jusqu'à l'étape où il s'est arrêté.
+- Un taux n'est jugé qu'à partir de 5 réponses. En dessous, une note signale que l'échantillon est faible.
+
+Les couleurs des graphiques viennent d'une palette vérifiée pour le daltonisme, en clair comme en sombre (variables `--dv-*` dans `app/globals.css`). Chaque graphique a une vue tableau (« Voir les données »).
+
 ## Carte
 
 La page **Carte** place chaque prospect d'après son adresse. Le serveur cherche la position auprès de la [Géoplateforme de l'IGN](https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage) (adresses françaises, gratuit, sans clé) quand un prospect est créé ou que son adresse change. Les prospects encore sans position sont localisés à l'ouverture de la carte. Le champ « Coordonnées GPS » du formulaire est prioritaire sur l'adresse, par exemple pour un lieu-dit.
