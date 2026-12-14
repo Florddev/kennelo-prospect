@@ -87,6 +87,26 @@ Quelques règles de calcul :
 
 Les couleurs des graphiques viennent d'une palette vérifiée pour le daltonisme, en clair comme en sombre (variables `--dv-*` dans `app/globals.css`). Chaque graphique a une vue tableau (« Voir les données »).
 
+## Avatar des prospects
+
+L'avatar d'un prospect est l'**icône de son site**. Le serveur cherche le site dans cet ordre :
+
+1. le champ « Site web » ;
+2. sinon le site de sa fiche Google Maps (avec la clé Google) ;
+3. sinon le domaine de son e-mail, sauf pour une messagerie grand public (Gmail, Orange…).
+
+Les pages Facebook, Instagram, Pages Jaunes et similaires sont ignorées : leur icône serait celle de la plateforme.
+
+Sur le site retenu, le serveur prend la plus grande icône annoncée par la page (logo pour mobile, icône SVG…), sinon `/apple-touch-icon.png` ou `/favicon.ico`. L'icône est rangée dans `DATA_DIR/prospect-icons/`.
+
+Quand la recherche se fait :
+
+- **À l'enregistrement** : si le site, l'e-mail ou la fiche Maps change, la recherche se fait après la réponse, sans faire attendre.
+- **Au premier affichage** : c'est le cas des prospects déjà existants.
+- **Sans résultat** : une nouvelle tentative a lieu au bout de 7 jours.
+
+Sans icône, l'avatar garde les initiales. Les requêtes ne visent que le web public : les adresses locales ou privées sont refusées.
+
 ## Fiche Google Maps
 
 Chaque prospect peut avoir une **fiche Google Maps**. On y colle le lien copié depuis « Partager » sur Google Maps (`maps.app.goo.gl/…` ou `google.com/maps/place/…`), ou directement l'identifiant de lieu (place ID). À l'enregistrement, le serveur en déduit l'identifiant de lieu. Si le lien ne le contient pas, il le cherche d'après le nom et la position lus dans le lien.

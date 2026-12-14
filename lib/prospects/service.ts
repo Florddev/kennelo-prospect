@@ -1,6 +1,7 @@
 // Règles métier des prospects, partagées par l'interface et le serveur MCP.
 // Les appelants vérifient l'accès et valident l'entrée avec les schémas.
 import { and, eq, or, sql } from "drizzle-orm"
+import { after } from "next/server"
 import { revalidatePath } from "next/cache"
 
 import { db } from "@/lib/db"
@@ -19,6 +20,7 @@ import {
 } from "./constants"
 import { logStatusChange } from "./history"
 import { locateProspect, locationFor } from "./location"
+import { iconSourceChanged, refreshProspectIcon } from "./icon"
 import { placeIdFor } from "./place"
 import type { ActivityInput, ProspectInput } from "./validation"
 
@@ -70,6 +72,8 @@ export async function insertProspect({
     })
     .returning({ id: prospects.id })
   await locateProspect(created.id)
+  // L'icône du site sert d'avatar : cherchée sans faire attendre l'enregistrement
+  after(() => refreshProspectIcon(created.id))
   revalidateProspect(created.id)
   return { ok: true, id: created.id }
 }
@@ -88,6 +92,8 @@ export async function editProspect(
       postalCode: true,
       city: true,
       geoSource: true,
+      website: true,
+      email: true,
       googleMapsUrl: true,
       googlePlaceId: true,
     },
@@ -101,15 +107,19 @@ export async function editProspect(
   if (errors) return { ok: false, errors }
   data.segments = await normalizeSegments(data.segments)
 
+  const googlePlaceId = await placeIdFor(data.googleMapsUrl, current)
+  const newIcon = iconSourceChanged({ ...data, googlePlaceId }, current)
   await db
     .update(prospects)
     .set({
       ...data,
       ...locationFor(coordinates, data, current),
-      googlePlaceId: await placeIdFor(data.googleMapsUrl, current),
+      googlePlaceId,
+      ...(newIcon && { iconStatus: null, iconCheckedAt: null }),
     })
     .where(eq(prospects.id, id))
   await locateProspect(id)
+  if (newIcon) after(() => refreshProspectIcon(id))
   if (current.status !== data.status)
     await logStatusChange(id, current.status, data.status, actorId)
   revalidateProspect(id)

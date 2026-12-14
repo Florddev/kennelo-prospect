@@ -18,6 +18,7 @@ import {
   insertProspect,
   revalidateProspect,
 } from "./service"
+import { removeProspectIcon } from "./icon"
 import {
   activitySchema,
   fieldErrors,
@@ -69,6 +70,7 @@ export async function updateProspectStatus(
 export async function deleteProspect(id: string) {
   await requireUser()
   await db.delete(prospects).where(eq(prospects.id, id))
+  await removeProspectIcon(id)
   revalidatePath("/prospects")
   redirect("/prospects")
 }

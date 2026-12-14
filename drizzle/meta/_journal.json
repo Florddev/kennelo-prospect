@@ -71,6 +71,13 @@
       "when": 1797241157739,
       "tag": "0009_google_maps",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797242117734,
+      "tag": "0010_prospect_icons",
+      "breakpoints": true
     }
   ]
 }
