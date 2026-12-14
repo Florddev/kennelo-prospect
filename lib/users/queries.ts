@@ -28,7 +28,13 @@ export type UserRow = Awaited<ReturnType<typeof listUsers>>[number]
 export async function listTeamMembers() {
   return db.query.users.findMany({
     where: ne(users.status, "pending"),
-    columns: { id: true, name: true, email: true, status: true },
+    columns: {
+      id: true,
+      name: true,
+      email: true,
+      status: true,
+      avatarUpdatedAt: true,
+    },
     orderBy: asc(users.name),
   })
 }

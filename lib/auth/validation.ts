@@ -37,6 +37,11 @@ export const userCreateSchema = registerSchema.extend({
 
 export const profileSchema = z.object({ name: nameField })
 
+export const emailChangeSchema = z.object({
+  email: emailField,
+  currentPassword: z.string().min(1, "Indiquez votre mot de passe"),
+})
+
 export const passwordChangeSchema = z.object({
   currentPassword: z.string().min(1, "Indiquez le mot de passe actuel"),
   password: passwordField,

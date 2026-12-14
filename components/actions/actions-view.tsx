@@ -6,7 +6,11 @@ import {
 import { Icon } from "@/components/icon"
 import { PageHeader } from "@/components/page-header"
 import { TaskItem } from "@/components/prospects/activity-item"
-import { ActionViews, ScopeToggle } from "@/components/shell/view-bar"
+import {
+  ActionViews,
+  ScopeToggle,
+  DefaultViewButton,
+} from "@/components/shell/view-bar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardFrame, CardPanel } from "@/components/ui/card"
 import {
@@ -67,6 +71,7 @@ export function ActionsView({
           <>
             <ActionViews />
             <ScopeToggle />
+            <DefaultViewButton />
           </>
         }
       />

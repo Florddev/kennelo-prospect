@@ -1,9 +1,8 @@
 "use client"
 
 import { useTeam } from "@/components/team-provider"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { UserAvatar } from "@/components/user-avatar"
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip"
-import { initials } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /** Initiales du responsable, son nom au survol ; rien sans responsable */
@@ -14,21 +13,21 @@ export function OwnerAvatar({
   ownerId: string | null
   className?: string
 }) {
-  const { nameOf } = useTeam()
-  const name = nameOf(ownerId)
-  if (!name) return null
+  const { members } = useTeam()
+  const owner = members.find((m) => m.id === ownerId)
+  if (!owner) return null
+  const name = owner.name
   return (
     <Tooltip>
       <TooltipTrigger
         render={
-          <Avatar
+          <UserAvatar
+            user={{ id: owner.id, name, version: owner.avatarUpdatedAt }}
             className={cn("size-6 text-[0.625rem]", className)}
             aria-label={`Suivi par ${name}`}
           />
         }
-      >
-        <AvatarFallback>{initials(name)}</AvatarFallback>
-      </TooltipTrigger>
+      />
       <TooltipPopup>Suivi par {name}</TooltipPopup>
     </Tooltip>
   )

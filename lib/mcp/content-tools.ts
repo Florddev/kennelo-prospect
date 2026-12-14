@@ -59,7 +59,8 @@ function revalidateGrids() {
   revalidatePath("/", "layout")
 }
 
-const gridUrl = (origin: string, id: string) => `${origin}/parametres/grilles/${id}`
+const gridUrl = (origin: string, id: string) =>
+  `${origin}/parametres/grilles/${id}`
 
 export const CONTENT_TOOLS = [
   // ─── Documents ─────────────────────────────────────────────────────────

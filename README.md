@@ -42,6 +42,8 @@ Variables d'environnement facultatives :
 
 ## Comptes et accès
 
+Dans **Paramètres → Mon compte**, chacun peut changer son nom, sa photo de profil et son e-mail de connexion (confirmé par le mot de passe). On choisit le cadrage (déplacement et zoom) avant d’enregistrer ; la photo est réduite à 256 px dans le navigateur, puis rangée dans `DATA_DIR/avatars` (à sauvegarder avec la base).
+
 Toute l'app demande une connexion.
 
 - **Premier lancement** : la page de connexion propose de créer le compte administrateur. Ce compte reprend les prospects déjà enregistrés.
@@ -62,6 +64,8 @@ L'application suit l'organisation d'un outil comme Linear :
 - **Paramètres** (`/parametres`) : la barre latérale affiche alors la navigation des réglages (profil, grilles d'entretien, types d'établissement, équipe).
 
 Chaque page de données propose ses **vues** dans son en-tête : Prospects en Liste, Pipeline ou Carte, Actions en Liste ou Agenda. Un filtre **Tous / Les miens** (`?responsable=moi`) s'applique à toutes ces vues. « Les miens » désigne les prospects dont on est responsable. Pour les actions, ce sont celles de ces prospects, plus celles qu'on a créées sur un prospect sans responsable.
+
+**Vue par défaut** : sur Prospects, Mes prospects, Actions et Mes actions, le bouton « Définir par défaut » de l'en-tête retient l'affichage en cours (vue, périmètre, filtres). La barre latérale et la palette ouvrent ensuite la page sur cet affichage ; l'icône de retour rétablit celui d'origine. Chaque membre a ses propres vues.
 
 Raccourcis : **⌘K** (ou Ctrl+K) ouvre la palette, qui permet d'aller à une page, de trouver un prospect ou un document, et de créer. **C** crée un prospect, **D** change de thème. Les anciennes adresses (`/pipeline`, `/carte`, `/grille`, `/equipe`…) redirigent vers les nouvelles.
 

@@ -3,7 +3,11 @@ import { Add01Icon } from "@hugeicons/core-free-icons"
 import { Icon } from "@/components/icon"
 import { PageHeader } from "@/components/page-header"
 import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
-import { ProspectViews, ScopeToggle } from "@/components/shell/view-bar"
+import {
+  ProspectViews,
+  ScopeToggle,
+  DefaultViewButton,
+} from "@/components/shell/view-bar"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -48,6 +52,7 @@ export function ProspectsShell({
           <>
             <ProspectViews />
             <ScopeToggle />
+            <DefaultViewButton />
           </>
         }
       >

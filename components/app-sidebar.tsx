@@ -31,7 +31,7 @@ import { SidebarDocuments } from "@/components/documents/sidebar-documents"
 import { Icon } from "@/components/icon"
 import { useShell } from "@/components/shell/shell-provider"
 import { useTeam } from "@/components/team-provider"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { UserAvatar } from "@/components/user-avatar"
 import { Button } from "@/components/ui/button"
 import {
   Collapsible,
@@ -64,8 +64,8 @@ import {
 } from "@/components/ui/sidebar"
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip"
 import { logout } from "@/lib/auth/actions"
-import { initials } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { viewHref } from "@/lib/views"
 
 type Counts = {
   prospects: number
@@ -201,11 +201,11 @@ function WorkspaceMenu() {
       </MenuTrigger>
       <MenuPopup align="start" className="min-w-60">
         <div className="flex items-center gap-2.5 px-2 py-1.5">
-          <Avatar className="size-7 rounded-md">
-            <AvatarFallback className="rounded-md text-xs">
-              {initials(me.name)}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar
+            user={{ id: me.id, name: me.name, version: me.avatarVersion }}
+            className="size-7 rounded-md"
+            fallbackClassName="rounded-md text-xs"
+          />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="truncate text-sm font-medium">{me.name}</span>
             <span className="truncate text-xs text-muted-foreground">
@@ -389,6 +389,7 @@ function SettingsNav({
 }
 
 export function AppSidebar({ counts }: { counts: Counts }) {
+  const { me } = useTeam()
   const pathname = usePathname()
   const mine = useSearchParams().get("responsable") === "moi"
   const under = (prefix: string) =>
@@ -405,7 +406,7 @@ export function AppSidebar({ counts }: { counts: Counts }) {
   const personal: NavItem[] = [
     { href: "/", label: "Accueil", icon: Home01Icon, active: pathname === "/" },
     {
-      href: "/actions?responsable=moi",
+      href: viewHref("my-actions", me.viewDefaults),
       label: "Mes actions",
       icon: TaskDaily01Icon,
       active: pathname === "/actions" && mine,
@@ -413,7 +414,7 @@ export function AppSidebar({ counts }: { counts: Counts }) {
       alert: counts.myActionsDue > 0,
     },
     {
-      href: "/prospects?responsable=moi",
+      href: viewHref("my-prospects", me.viewDefaults),
       label: "Mes prospects",
       icon: UserGroupIcon,
       active: under("/prospects") && mine,
@@ -428,14 +429,14 @@ export function AppSidebar({ counts }: { counts: Counts }) {
   ]
   const workspace: NavItem[] = [
     {
-      href: "/prospects",
+      href: viewHref("prospects", me.viewDefaults),
       label: "Prospects",
       icon: UserGroupIcon,
       active: under("/prospects") && !mine,
       badge: counts.prospects,
     },
     {
-      href: "/actions",
+      href: viewHref("actions", me.viewDefaults),
       label: "Actions",
       icon: TaskDaily01Icon,
       active: under("/actions") && !mine,

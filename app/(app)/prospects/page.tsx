@@ -14,7 +14,11 @@ import { ProspectRowMenu } from "@/components/prospects/prospect-row-menu"
 import { ProspectSearch } from "@/components/prospects/prospect-search"
 import { StatusBadge } from "@/components/prospects/status-badge"
 import { StatusFilter } from "@/components/prospects/status-filter"
-import { ProspectViews, ScopeToggle } from "@/components/shell/view-bar"
+import {
+  ProspectViews,
+  ScopeToggle,
+  DefaultViewButton,
+} from "@/components/shell/view-bar"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -79,6 +83,7 @@ export default async function ProspectsPage({
           <>
             <ProspectViews />
             <ScopeToggle />
+            <DefaultViewButton />
           </>
         }
       >
