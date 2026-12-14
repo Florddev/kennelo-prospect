@@ -74,11 +74,14 @@ export function MapFilterBar({
   onChange,
   total,
   resultCount,
+  children,
 }: {
   filters: MapFilters
   onChange: (filters: MapFilters) => void
   total: number
   resultCount: number
+  /** Commandes d'affichage, calées à droite */
+  children?: React.ReactNode
 }) {
   const active =
     filters.q.trim() !== "" ||
@@ -159,6 +162,7 @@ export function MapFilterBar({
         {active &&
           `${resultCount} prospect${resultCount > 1 ? "s" : ""} sur ${total}`}
       </p>
+      {children && <div className="ms-auto">{children}</div>}
     </div>
   )
 }

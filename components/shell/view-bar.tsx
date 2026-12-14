@@ -24,7 +24,7 @@ import { saveDefaultView } from "@/lib/views-actions"
 type IconType = React.ComponentProps<typeof Icon>["icon"]
 
 /** Groupe de liens façon contrôle segmenté */
-function Segmented({
+export function Segmented({
   label,
   items,
 }: {
@@ -73,6 +73,61 @@ export function ViewTabs({
         href: view.href + suffix,
         active: pathname === view.href,
       }))}
+    />
+  )
+}
+
+/** Onglets d'une page qui gardent tous les filtres de l'URL */
+export function QueryTabs({
+  label = "Vue",
+  views,
+}: {
+  label?: string
+  views: { href: string; label: string; icon?: IconType }[]
+}) {
+  const pathname = usePathname()
+  const query = useSearchParams().toString()
+  return (
+    <Segmented
+      label={label}
+      items={views.map((view) => ({
+        ...view,
+        href: query ? `${view.href}?${query}` : view.href,
+        active: pathname === view.href,
+      }))}
+    />
+  )
+}
+
+/** Choix d'une valeur de filtre (?param=…) ; la valeur par défaut n'apparaît pas dans l'URL */
+export function QueryToggle({
+  label,
+  param,
+  options,
+  defaultValue,
+}: {
+  label: string
+  param: string
+  options: readonly { value: string; label: string }[]
+  defaultValue: string
+}) {
+  const pathname = usePathname()
+  const params = useSearchParams()
+  const current = params.get(param) ?? defaultValue
+  return (
+    <Segmented
+      label={label}
+      items={options.map((option) => {
+        const next = new URLSearchParams(params)
+        if (option.value === defaultValue) next.delete(param)
+        else next.set(param, option.value)
+        const query = next.toString()
+        return {
+          href: query ? `${pathname}?${query}` : pathname,
+          label: option.label,
+          active: current === option.value,
+        }
+      })}
     />
   )
 }

@@ -16,18 +16,23 @@ import type { IconSvgElement } from "@hugeicons/react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { Suspense } from "react"
 
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button"
 import { StartInterviewButton } from "@/components/interview/start-interview"
 import { NewDocumentButton } from "@/components/documents/new-document-button"
 import { Icon } from "@/components/icon"
+import { PlaceCard } from "@/components/places/place-card"
+import { ProspectAvatar } from "@/components/prospects/prospect-avatar"
+import { prospectIconUrl } from "@/lib/prospects/icon"
+import { Skeleton } from "@/components/ui/skeleton"
+import { getProspectPlace } from "@/lib/places/prospect-place"
 import { OwnerName } from "@/components/owner-avatar"
 import { PageHeader, PageTitle } from "@/components/page-header"
 import { ActivityForm } from "@/components/prospects/activity-form"
 import { TaskItem, TimelineItem } from "@/components/prospects/activity-item"
 import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
 import { StatusSelect } from "@/components/prospects/status-select"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -51,7 +56,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { listProspectDocuments } from "@/lib/documents/queries"
 import { displayTitle } from "@/lib/documents/tree"
 import { formatSegments } from "@/lib/establishment-types"
-import { formatDate, formatDateTime, initials } from "@/lib/format"
+import { formatDate, formatDateTime } from "@/lib/format"
 import { listEstablishmentTypes } from "@/lib/grid/service"
 import { deleteProspect } from "@/lib/prospects/actions"
 import { INTERVIEW_STATUS_META, SOURCE_LABELS } from "@/lib/prospects/constants"
@@ -105,11 +110,12 @@ export default async function ProspectPage({ params }: Props) {
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
         <PageTitle
           media={
-            <Avatar className="size-14 rounded-2xl">
-              <AvatarFallback className="rounded-2xl font-heading text-lg">
-                {initials(prospect.establishment)}
-              </AvatarFallback>
-            </Avatar>
+            <ProspectAvatar
+              name={prospect.establishment}
+              iconUrl={prospectIconUrl(prospect)}
+              className="size-14 rounded-2xl"
+              fallbackClassName="font-heading text-lg"
+            />
           }
           title={prospect.establishment}
           description={
@@ -484,6 +490,25 @@ export default async function ProspectPage({ params }: Props) {
               </Card>
             </CardFrame>
 
+            {prospect.googleMapsUrl && (
+              <CardFrame>
+                <CardFrameHeader>
+                  <CardFrameTitle>Google Maps</CardFrameTitle>
+                </CardFrameHeader>
+                <Card>
+                  <CardPanel>
+                    <Suspense
+                      fallback={
+                        <Skeleton className="aspect-video w-full rounded-lg" />
+                      }
+                    >
+                      <ProspectPlaceCard id={prospect.id} />
+                    </Suspense>
+                  </CardPanel>
+                </Card>
+              </CardFrame>
+            )}
+
             <CardFrame>
               <CardFrameHeader>
                 <CardFrameTitle>Fiche</CardFrameTitle>
@@ -569,4 +594,9 @@ function InfoRow({
       </div>
     </div>
   )
+}
+
+async function ProspectPlaceCard({ id }: { id: string }) {
+  const place = await getProspectPlace(id)
+  return place ? <PlaceCard place={place} /> : null
 }

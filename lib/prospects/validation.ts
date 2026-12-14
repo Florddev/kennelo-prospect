@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { parseCoordinates } from "@/lib/geo/coordinates"
+import { isGoogleMapsInput } from "@/lib/places/input"
 
 import {
   ACTIVITY_OUTCOMES,
@@ -41,6 +42,11 @@ export const prospectSchema = z.object({
     )
     .transform((v) => v || null),
   website: optionalText(300),
+  // Lien de la fiche Google Maps, ou son identifiant de lieu
+  googleMapsUrl: optionalText(1000).refine(
+    (v) => v === null || isGoogleMapsInput(v),
+    "Collez le lien de la fiche Google Maps (bouton Partager) ou son identifiant"
+  ),
   address: optionalText(300),
   postalCode: optionalText(10),
   city: optionalText(100),

@@ -6,10 +6,12 @@ import {
   LinkSquare02Icon,
   Navigation03Icon,
   TaskDaily01Icon,
+  SidebarLeftIcon,
+  SidebarRightIcon,
 } from "@hugeicons/core-free-icons"
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
   useEffect,
   useEffectEvent,
@@ -20,6 +22,8 @@ import {
 } from "react"
 
 import { Icon } from "@/components/icon"
+import { PlacePreview } from "@/components/places/place-card"
+import { directionsUrl } from "@/lib/places/input"
 import {
   filterProspects,
   MapFilterBar,
@@ -166,14 +170,48 @@ export function ProspectMap({
 
   const open = (id: string) => setOpened({ id, open: true })
 
+  // Liste masquée (?liste=masquee) : retenue avec la vue par défaut de la page
+  const router = useRouter()
+  const pathname = usePathname()
+  const params = useSearchParams()
+  const hiddenInUrl = params.get("liste") === "masquee"
+  // Affiché tout de suite, avant que l'adresse ne soit mise à jour
+  const [listHidden, setListHidden] = useState(hiddenInUrl)
+  const [seen, setSeen] = useState(hiddenInUrl)
+  if (seen !== hiddenInUrl) {
+    setSeen(hiddenInUrl)
+    setListHidden(hiddenInUrl)
+  }
+  const toggleList = () => {
+    const next = new URLSearchParams(params)
+    if (listHidden) next.delete("liste")
+    else next.set("liste", "masquee")
+    setListHidden(!listHidden)
+    const query = next.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    })
+  }
+
   return (
-    <div className="flex h-[calc(100svh-3rem)] md:h-[calc(100svh-4rem)] min-w-0 flex-col">
+    <div className="flex h-[calc(100svh-3rem)] min-w-0 flex-col md:h-[calc(100svh-4rem)]">
       <MapFilterBar
         filters={filters}
         onChange={setFilters}
         total={items.length}
         resultCount={visible.length}
-      />
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={!listHidden}
+          aria-controls="map-prospect-list"
+          onClick={toggleList}
+        >
+          <Icon icon={listHidden ? SidebarRightIcon : SidebarLeftIcon} />
+          {listHidden ? "Afficher la liste" : "Masquer la liste"}
+        </Button>
+      </MapFilterBar>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4 md:px-6 lg:flex-row">
         <div className="relative min-h-72 flex-1 overflow-hidden rounded-xl border bg-muted lg:order-last">
@@ -266,8 +304,12 @@ export function ProspectMap({
         </div>
 
         <aside
+          id="map-prospect-list"
           aria-label="Prospects affichés"
-          className="flex max-h-[40%] min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border bg-card lg:max-h-none lg:w-80"
+          className={cn(
+            "flex max-h-[40%] min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border bg-card lg:max-h-none lg:w-80",
+            listHidden && "hidden"
+          )}
         >
           <p className="border-b px-4 py-2.5 text-sm font-medium">
             {placed.length} sur la carte
@@ -358,7 +400,7 @@ function SelectedCard({
 }) {
   const { format: formatSegments } = useEstablishmentTypes()
   const next = pendingActions(p.activities)[0]
-  const destination = `${p.latitude},${p.longitude}`
+  const directions = directionsUrl(p)
 
   return (
     <Card className="absolute top-3 left-3 z-10 w-80 max-w-[calc(100%-4.5rem)] gap-3 p-4 text-sm shadow-lg">
@@ -391,6 +433,8 @@ function SelectedCard({
           <OwnerName ownerId={p.ownerId} />
         </span>
       </div>
+
+      {p.googleMapsUrl && <PlacePreview prospectId={p.id} />}
 
       <div className="space-y-1 text-muted-foreground">
         {addressOf(p) && <p>{addressOf(p)}</p>}
@@ -428,7 +472,7 @@ function SelectedCard({
           variant="outline"
           render={
             <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${destination}`}
+              href={directions ?? undefined}
               target="_blank"
               rel="noreferrer"
             />

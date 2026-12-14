@@ -83,6 +83,13 @@ export const prospects = sqliteTable(
     phone: text("phone"),
     email: text("email"),
     website: text("website"),
+    // Fiche Google Maps : lien ou identifiant collé, et l'identifiant de lieu
+    // (place ID) qu'on en déduit pour afficher photos, note et horaires
+    googleMapsUrl: text("google_maps_url"),
+    googlePlaceId: text("google_place_id"),
+    // Icône du site (favicon, logo) servie comme avatar : vide = à chercher
+    iconStatus: text("icon_status", { enum: ["found", "none"] }),
+    iconCheckedAt: integer("icon_checked_at", { mode: "timestamp_ms" }),
     address: text("address"),
     postalCode: text("postal_code"),
     city: text("city"),

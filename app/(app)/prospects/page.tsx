@@ -7,6 +7,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { Icon } from "@/components/icon"
+import { ProspectAvatar } from "@/components/prospects/prospect-avatar"
+import { prospectIconUrl } from "@/lib/prospects/icon"
 import { OwnerName } from "@/components/owner-avatar"
 import { PageHeader } from "@/components/page-header"
 import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
@@ -19,7 +21,6 @@ import {
   ScopeToggle,
   DefaultViewButton,
 } from "@/components/shell/view-bar"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CardFrame } from "@/components/ui/card"
@@ -39,7 +40,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatDue, initials, isOverdue } from "@/lib/format"
+import { formatDue, isOverdue } from "@/lib/format"
 import { formatSegments } from "@/lib/establishment-types"
 import { listEstablishmentTypes } from "@/lib/grid/service"
 import { scopeOwnerId } from "@/lib/scope"
@@ -170,11 +171,12 @@ export default async function ProspectsPage({
                         <TableRow key={p.id} className="relative">
                           <TableCell>
                             <div className="flex items-center gap-3">
-                              <Avatar className="size-9">
-                                <AvatarFallback className="text-xs">
-                                  {initials(p.establishment)}
-                                </AvatarFallback>
-                              </Avatar>
+                              <ProspectAvatar
+                                name={p.establishment}
+                                iconUrl={prospectIconUrl(p)}
+                                className="size-9"
+                                fallbackClassName="text-xs"
+                              />
                               <div className="flex min-w-0 flex-col">
                                 <Link
                                   href={`/prospects/${p.id}`}

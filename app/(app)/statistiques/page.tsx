@@ -1,341 +1,238 @@
-import {
-  Add01Icon,
-  Agreement02Icon,
-  ArrowRight02Icon,
-  CalendarCheckIn01Icon,
-  CheckListIcon,
-  UserGroupIcon,
-} from "@hugeicons/core-free-icons"
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons"
 import type { Metadata } from "next"
 import Link from "next/link"
 
 import { Icon } from "@/components/icon"
-import { PageHeader, PageTitle } from "@/components/page-header"
-import { TaskItem } from "@/components/prospects/activity-item"
-import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
 import { StatusDot } from "@/components/prospects/status-badge"
-import { Badge } from "@/components/ui/badge"
+import { ColumnChart } from "@/components/stats/column-chart"
+import {
+  periodPhrase,
+  StatsPage,
+  statsFor,
+  type StatsSearchParams,
+} from "@/components/stats/stats-page"
+import {
+  BarList,
+  CATEGORICAL,
+  ChartCard,
+  DataTable,
+  Funnel,
+  num,
+  pct,
+  RateBar,
+  SampleNote,
+  Stat,
+  ToneBadge,
+} from "@/components/stats/ui"
 import { Button } from "@/components/ui/button"
+import { PROSPECT_STATUSES, STATUS_META } from "@/lib/prospects/constants"
+import { feasibility, verdict } from "@/lib/stats/analyses"
 import {
-  Card,
-  CardFrame,
-  CardFrameAction,
-  CardFrameDescription,
-  CardFrameHeader,
-  CardFrameTitle,
-  CardPanel,
-} from "@/components/ui/card"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
-import {
-  Meter,
-  MeterIndicator,
-  MeterLabel,
-  MeterTrack,
-} from "@/components/ui/meter"
-import { formatDateTime, isOverdue } from "@/lib/format"
-import {
-  listConductedInterviews,
-  listRecentInterviews,
-} from "@/lib/interviews/queries"
-import { loadGridVersions } from "@/lib/grid/service"
-import { feasibilityStats, type Rate } from "@/lib/interviews/stats"
-import {
-  INTERVIEW_STATUS_META,
-  PROSPECT_STATUSES,
-  STATUS_META,
-} from "@/lib/prospects/constants"
-import {
-  countProspectsByStatus,
-  listPendingActions,
-} from "@/lib/prospects/queries"
-import { cn } from "@/lib/utils"
-import { Kpi } from "@/components/kpi"
+  buckets,
+  bucketUnit,
+  cohort,
+  countBy,
+  FUNNEL_STAGES,
+  ratio,
+  reached,
+} from "@/lib/stats/data"
 
 export const metadata: Metadata = { title: "Statistiques" }
 
-export default async function StatisticsPage() {
-  const [counts, actions, recent, conducted] = await Promise.all([
-    countProspectsByStatus(),
-    listPendingActions(),
-    listRecentInterviews(5),
-    listConductedInterviews(),
-  ])
-  const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
-  const overdue = actions.filter((a) => a.dueAt && isOverdue(a.dueAt)).length
-  const stats = feasibilityStats(
-    conducted,
-    await loadGridVersions(conducted.map((i) => i.gridVersion))
-  )
+const EXCHANGE_SERIES = [
+  { key: "call", label: "Appels", color: CATEGORICAL[0], types: ["call"] },
+  { key: "email", label: "E-mails", color: CATEGORICAL[1], types: ["email"] },
+  {
+    key: "meeting",
+    label: "Rendez-vous et visites",
+    color: CATEGORICAL[2],
+    types: ["meeting", "visit"],
+  },
+]
 
-  const newProspect = (
-    <ProspectFormDialog render={<Button />}>
-      <Icon icon={Add01Icon} />
-      Nouveau prospect
-    </ProspectFormDialog>
+export default async function StatisticsOverviewPage({
+  searchParams,
+}: {
+  searchParams: StatsSearchParams
+}) {
+  const data = await statsFor(searchParams)
+  const added = cohort(data)
+  const contacted = added.filter((p) => reached(p, "contacted")).length
+  const interviewed = added.filter((p) => reached(p, "interviewed")).length
+  const won = added.filter((p) => p.status === "won").length
+  const lost = added.filter((p) => p.status === "lost").length
+  const f = feasibility(data)
+  const reading = verdict(f)
+
+  const ranges = buckets(data)
+  const series = EXCHANGE_SERIES.map((s) =>
+    countBy(
+      data.activities.filter((a) => s.types.includes(a.type)),
+      ranges,
+      (a) => a.doneAt
+    )
   )
+  const trend = ranges.map((b, i) => ({
+    label: b.label,
+    ...Object.fromEntries(EXCHANGE_SERIES.map((s, j) => [s.key, series[j][i]])),
+  }))
+
+  const funnel = [
+    { key: "added", label: "Ajoutés", value: added.length },
+    ...FUNNEL_STAGES.map((stage) => ({
+      key: stage,
+      label: STATUS_META[stage].label,
+      value: added.filter((p) => reached(p, stage)).length,
+    })),
+  ]
+
+  const current = PROSPECT_STATUSES.map((status) => ({
+    status,
+    count: data.prospects.filter((p) => p.status === status).length,
+  })).filter((s) => s.count)
 
   return (
-    <>
-      <PageHeader items={[{ label: "Statistiques" }]} />
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
-        <PageTitle
-          title="Statistiques"
-          description="Où en est la prospection de l’équipe, et ce que disent les entretiens."
-        >
-          {newProspect}
-        </PageTitle>
-
-        {total === 0 ? (
-          <Empty className="rounded-2xl border border-dashed py-20">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Icon icon={UserGroupIcon} />
-              </EmptyMedia>
-              <EmptyTitle>Commencez par un premier prospect</EmptyTitle>
-              <EmptyDescription>
-                Ajoutez une pension ou un professionnel de la garde, puis
-                planifiez l&apos;entretien découverte.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>{newProspect}</EmptyContent>
-          </Empty>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <Kpi
-                icon={UserGroupIcon}
-                label="Prospects"
-                value={total}
-                href="/prospects"
-              />
-              <Kpi
-                icon={CheckListIcon}
-                label="Entretiens menés"
-                value={conducted.length}
-              />
-              <Kpi
-                icon={Agreement02Icon}
-                label="Engagement moyen"
-                value={
-                  stats.engagement == null
-                    ? "—"
-                    : `${stats.engagement.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} / 5`
-                }
-              />
-              <Kpi
-                icon={CalendarCheckIn01Icon}
-                label="Actions en retard"
-                value={overdue}
-                href="/actions"
-                tone={overdue > 0 ? "danger" : undefined}
-              />
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <CardFrame>
-                <CardFrameHeader>
-                  <CardFrameTitle>Pipeline</CardFrameTitle>
-                  <CardFrameDescription>
-                    Répartition des prospects par étape
-                  </CardFrameDescription>
-                  <CardFrameAction>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      render={<Link href="/prospects/pipeline" />}
-                    >
-                      Ouvrir le tableau
-                      <Icon icon={ArrowRight02Icon} />
-                    </Button>
-                  </CardFrameAction>
-                </CardFrameHeader>
-                <Card>
-                  <CardPanel className="flex flex-col gap-1">
-                    {PROSPECT_STATUSES.filter((s) => counts[s]).map((s) => (
-                      <Link
-                        key={s}
-                        href={`/prospects?status=${s}`}
-                        className="-mx-2 rounded-lg px-2 py-1.5 hover:bg-accent"
-                      >
-                        <Meter value={counts[s] ?? 0} max={total}>
-                          <div className="flex items-center justify-between gap-2">
-                            <MeterLabel className="flex items-center gap-2">
-                              <StatusDot status={s} />
-                              {STATUS_META[s].label}
-                            </MeterLabel>
-                            <span className="text-sm tabular-nums">
-                              {counts[s]}
-                            </span>
-                          </div>
-                          <MeterTrack>
-                            <MeterIndicator />
-                          </MeterTrack>
-                        </Meter>
-                      </Link>
-                    ))}
-                  </CardPanel>
-                </Card>
-              </CardFrame>
-
-              <CardFrame>
-                <CardFrameHeader>
-                  <CardFrameTitle>Signaux de faisabilité</CardFrameTitle>
-                  <CardFrameDescription>
-                    Calculés sur {conducted.length} entretien
-                    {conducted.length > 1 ? "s" : ""} mené
-                    {conducted.length > 1 ? "s" : ""}
-                  </CardFrameDescription>
-                </CardFrameHeader>
-                <Card>
-                  <CardPanel className="flex flex-col gap-5">
-                    <RateMeter
-                      label="Acquiescent à 29 € / mois"
-                      rate={stats.price}
-                    />
-                    <RateMeter
-                      label="Acceptent la commission de 5 %"
-                      rate={stats.commission}
-                    />
-                    <RateMeter
-                      label="Frais clients de 10 % sans problème"
-                      rate={stats.clientFees}
-                    />
-                    <RateMeter
-                      label="Clients qui réservent déjà en ligne"
-                      rate={stats.online}
-                    />
-                    <p className="text-sm text-muted-foreground">
-                      Temps administratif moyen :{" "}
-                      <span className="font-medium text-foreground tabular-nums">
-                        {stats.adminHours == null
-                          ? "—"
-                          : `${stats.adminHours.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} h / semaine`}
-                      </span>
-                    </p>
-                  </CardPanel>
-                </Card>
-              </CardFrame>
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <CardFrame>
-                <CardFrameHeader>
-                  <CardFrameTitle>Prochaines actions</CardFrameTitle>
-                  <CardFrameDescription>
-                    {actions.length} action{actions.length > 1 ? "s" : ""} en
-                    attente
-                  </CardFrameDescription>
-                  <CardFrameAction>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      render={<Link href="/actions" />}
-                    >
-                      Tout voir
-                      <Icon icon={ArrowRight02Icon} />
-                    </Button>
-                  </CardFrameAction>
-                </CardFrameHeader>
-                <Card>
-                  <CardPanel className="py-1">
-                    {actions.length ? (
-                      <ul className="divide-y">
-                        {actions.slice(0, 6).map((a) => (
-                          <TaskItem
-                            key={a.id}
-                            activity={a}
-                            prospect={a.prospect}
-                          />
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="py-6 text-center text-sm text-muted-foreground">
-                        Aucune action en attente.
-                      </p>
-                    )}
-                  </CardPanel>
-                </Card>
-              </CardFrame>
-
-              <CardFrame>
-                <CardFrameHeader>
-                  <CardFrameTitle>Derniers entretiens</CardFrameTitle>
-                  <CardFrameDescription>
-                    Reprendre, débriefer ou relire
-                  </CardFrameDescription>
-                </CardFrameHeader>
-                <Card>
-                  <CardPanel className="py-1">
-                    {recent.length ? (
-                      <ul className="divide-y">
-                        {recent.map((interview) => {
-                          const meta = INTERVIEW_STATUS_META[interview.status]
-                          return (
-                            <li key={interview.id}>
-                              <Link
-                                href={`/interviews/${interview.id}`}
-                                className="flex items-center gap-3 py-3 hover:text-foreground"
-                              >
-                                <div className="flex min-w-0 flex-1 flex-col">
-                                  <span className="truncate text-sm font-medium">
-                                    {interview.prospect.establishment}
-                                  </span>
-                                  <span className="text-xs text-muted-foreground">
-                                    {formatDateTime(
-                                      interview.startedAt ?? interview.createdAt
-                                    )}
-                                  </span>
-                                </div>
-                                <Badge variant="outline">
-                                  <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                      "size-1.5 rounded-full",
-                                      meta.dot
-                                    )}
-                                  />
-                                  {meta.label}
-                                </Badge>
-                              </Link>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    ) : (
-                      <p className="py-6 text-center text-sm text-muted-foreground">
-                        Aucun entretien pour l&apos;instant.
-                      </p>
-                    )}
-                  </CardPanel>
-                </Card>
-              </CardFrame>
-            </div>
-          </>
-        )}
-      </main>
-    </>
-  )
-}
-
-function RateMeter({ label, rate }: { label: string; rate: Rate }) {
-  return (
-    <Meter value={rate.positive} max={Math.max(rate.total, 1)}>
-      <div className="flex items-center justify-between gap-2">
-        <MeterLabel>{label}</MeterLabel>
-        <span className="text-sm text-muted-foreground tabular-nums">
-          {rate.total ? `${rate.positive} / ${rate.total}` : "—"}
-        </span>
+    <StatsPage
+      title="Vue d’ensemble"
+      description={`Où en est la prospection ${periodPhrase(data)}, et ce que disent les entretiens.`}
+    >
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+        <Stat
+          label="Prospects ajoutés"
+          value={added.length}
+          detail={`${data.prospects.length} au total`}
+        />
+        <Stat
+          label="Contactés"
+          value={pct(ratio(contacted, added.length))}
+          detail={`${contacted} sur ${added.length}`}
+        />
+        <Stat
+          label="Entretiens menés"
+          value={data.interviews.length}
+          detail={`${pct(ratio(interviewed, added.length))} des prospects ajoutés`}
+        />
+        <Stat
+          label="Engagement moyen"
+          value={f.engagement == null ? "—" : `${num(f.engagement)} / 5`}
+          detail={`sur ${f.engagementN} entretien${f.engagementN > 1 ? "s" : ""}`}
+        />
+        <Stat
+          label="Gagnés"
+          value={won}
+          detail={`${pct(ratio(won, added.length), 1)} · ${lost} perdu${lost > 1 ? "s" : ""}`}
+          className="col-span-2 md:col-span-1"
+        />
       </div>
-      <MeterTrack>
-        <MeterIndicator />
-      </MeterTrack>
-    </Meter>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <ChartCard
+          title="Entonnoir de prospection"
+          description="Prospects ajoutés sur la période, selon l’étape la plus avancée atteinte (les perdus comptent jusqu’à l’étape où ils se sont arrêtés)."
+          table={
+            <DataTable
+              columns={[
+                { label: "Étape" },
+                { label: "Atteinte", align: "end" },
+                { label: "Part du total", align: "end" },
+              ]}
+              rows={funnel.map((s) => [
+                s.label,
+                s.value,
+                pct(ratio(s.value, added.length)),
+              ])}
+            />
+          }
+        >
+          <Funnel steps={funnel} />
+          <p className="text-xs text-muted-foreground">
+            À droite, le taux de passage depuis l’étape précédente.
+          </p>
+        </ChartCard>
+
+        <ChartCard
+          title="Faisabilité en bref"
+          description={`${f.interviews} entretien${f.interviews > 1 ? "s" : ""} mené${f.interviews > 1 ? "s" : ""} ${periodPhrase(data)}`}
+          action={
+            <Button
+              variant="ghost"
+              size="sm"
+              render={<Link href="/statistiques/faisabilite" />}
+            >
+              Détail
+              <Icon icon={ArrowRight02Icon} />
+            </Button>
+          }
+        >
+          <div className="flex flex-col gap-1">
+            <ToneBadge tone={reading.tone} label={reading.label} />
+            <p className="text-xs text-muted-foreground">{reading.detail}</p>
+          </div>
+          <RateBar
+            label="Acquiescent au prix de 29 € / mois"
+            positive={f.price.positive}
+            total={f.price.total}
+          />
+          <RateBar
+            label="Acceptent la commission de 5 %"
+            positive={f.commission.positive}
+            total={f.commission.total}
+          />
+          <RateBar
+            label="Confieraient au moins leurs données (engagement ≥ 3)"
+            positive={f.committed.positive}
+            total={f.committed.total}
+            thresholds={[0.25, 0.4]}
+          />
+        </ChartCard>
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <ChartCard
+          title="Rythme des échanges"
+          description={`${data.activities.length} échange${data.activities.length > 1 ? "s" : ""} faits ${periodPhrase(data)}, par ${bucketUnit(ranges)}`}
+          table={
+            <DataTable
+              columns={[
+                { label: "Période" },
+                ...EXCHANGE_SERIES.map((s) => ({
+                  label: s.label,
+                  align: "end" as const,
+                })),
+              ]}
+              rows={trend.map((row) => [
+                row.label,
+                ...EXCHANGE_SERIES.map(
+                  (s) => (row as Record<string, number | string>)[s.key]
+                ),
+              ])}
+            />
+          }
+        >
+          <ColumnChart data={trend} series={EXCHANGE_SERIES} />
+        </ChartCard>
+
+        <ChartCard
+          title="Pipeline actuel"
+          description="Tous les prospects du périmètre, par statut"
+        >
+          <BarList
+            rows={current.map(({ status, count }) => ({
+              key: status,
+              label: (
+                <span className="flex items-center gap-2">
+                  <StatusDot status={status} />
+                  {STATUS_META[status].label}
+                </span>
+              ),
+              value: count,
+              href: `/prospects?status=${status}`,
+            }))}
+          />
+        </ChartCard>
+      </div>
+
+      <SampleNote n={data.interviews.length} what="entretien" />
+    </StatsPage>
   )
 }
