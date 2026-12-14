@@ -57,6 +57,13 @@
       "when": 1797001712645,
       "tag": "0007_grids",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797236801276,
+      "tag": "0008_compte_vues",
+      "breakpoints": true
     }
   ]
 }

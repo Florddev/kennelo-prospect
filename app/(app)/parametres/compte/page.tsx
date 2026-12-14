@@ -4,6 +4,8 @@ import { headers } from "next/headers"
 
 import {
   ApiTokenPanel,
+  AvatarForm,
+  EmailForm,
   PasswordForm,
   ProfileForm,
 } from "@/components/account/account-forms"
@@ -40,7 +42,20 @@ export default async function AccountPage() {
           <CardHeader>
             <CardTitle>Profil</CardTitle>
           </CardHeader>
-          <ProfileForm name={user.name} email={user.email} />
+          <AvatarForm
+            user={{ id: user.id, name: user.name, version: user.avatarVersion }}
+          />
+          <ProfileForm name={user.name} />
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>E-mail de connexion</CardTitle>
+            <CardDescription>
+              Actuellement <span className="font-medium">{user.email}</span>.
+              Votre mot de passe confirme le changement.
+            </CardDescription>
+          </CardHeader>
+          <EmailForm email={user.email} />
         </Card>
         <Card>
           <CardHeader>

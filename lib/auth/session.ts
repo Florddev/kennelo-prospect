@@ -14,9 +14,20 @@ export type CurrentUser = {
   name: string
   email: string
   role: "admin" | "member"
+  /** Version de la photo de profil (date en ms), null sans photo */
+  avatarVersion: number | null
+  /** Vue ouverte par défaut pour chaque page */
+  viewDefaults: Record<string, string>
 }
 
-const userColumns = { id: true, name: true, email: true, role: true } as const
+const userColumns = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  avatarUpdatedAt: true,
+  viewDefaults: true,
+} as const
 
 /** Utilisateur actif d'un jeton de session, ou null */
 export async function findSessionUser(
@@ -31,8 +42,15 @@ export async function findSessionUser(
     with: { user: { columns: { ...userColumns, status: true } } },
   })
   if (!session || session.user.status !== "active") return null
-  const { id, name, email, role } = session.user
-  return { id, name, email, role }
+  const { id, name, email, role, avatarUpdatedAt, viewDefaults } = session.user
+  return {
+    id,
+    name,
+    email,
+    role,
+    avatarVersion: avatarUpdatedAt?.getTime() ?? null,
+    viewDefaults,
+  }
 }
 
 /** Ouvre une session et pose le cookie (action serveur seulement) */

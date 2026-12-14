@@ -216,12 +216,15 @@ export function markdownToValue(editor: PlateEditor, markdown: string): Value {
 }
 
 export function valueToMarkdown(editor: PlateEditor) {
-  // Sans paragraphes vides : Plate les garderait sous forme d'espaces
-  // invisibles, qui pollueraient le Markdown lu hors de l'app
+  // Les lignes vides voulues (espacer deux titres…) sont gardées : Plate les
+  // écrit en espace invisible, remplacé par « <br> », lisible hors de l'app
+  // et relu comme un paragraphe vide. Celles de la fin sont retirées.
   const markdown = editor
     .getApi(MarkdownPlugin)
-    .markdown.serialize({ preserveEmptyParagraphs: false })
+    .markdown.serialize({ preserveEmptyParagraphs: true })
+    .replace(/^\u200B$/gm, "<br>")
     .replace(/\n{3,}/g, "\n\n")
+    .replace(/(\s*<br>)+\s*$/, "")
     .trim()
   // Un document vide reste vide en base
   return markdown ? `${markdown}\n` : ""
