@@ -8,7 +8,11 @@ import Link from "next/link"
 import { Icon } from "@/components/icon"
 import { PageHeader } from "@/components/page-header"
 import { ACTIVITY_ICONS } from "@/components/prospects/activity-icons"
-import { ActionViews, ScopeToggle } from "@/components/shell/view-bar"
+import {
+  ActionViews,
+  ScopeToggle,
+  DefaultViewButton,
+} from "@/components/shell/view-bar"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -104,6 +108,7 @@ export function AgendaView({
           <>
             <ActionViews />
             <ScopeToggle />
+            <DefaultViewButton />
           </>
         }
       >

@@ -8,7 +8,7 @@ import {
   PendingUserActions,
   UserRowMenu,
 } from "@/components/team/user-row-actions"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { UserAvatar } from "@/components/user-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CardFrame } from "@/components/ui/card"
@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/table"
 import { USER_STATUS_META } from "@/lib/auth/constants"
 import { requireAdmin } from "@/lib/auth/session"
-import { formatDateTime, initials } from "@/lib/format"
+import { formatDateTime } from "@/lib/format"
 import { listUsers } from "@/lib/users/queries"
 
 export const metadata: Metadata = { title: "Équipe" }
@@ -73,11 +73,15 @@ export default async function TeamPage() {
                 <TableRow key={u.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <Avatar className="size-9">
-                        <AvatarFallback className="text-xs">
-                          {initials(u.name)}
-                        </AvatarFallback>
-                      </Avatar>
+                      <UserAvatar
+                        user={{
+                          id: u.id,
+                          name: u.name,
+                          version: u.avatarUpdatedAt,
+                        }}
+                        className="size-9"
+                        fallbackClassName="text-xs"
+                      />
                       <div className="flex min-w-0 flex-col">
                         <span className="truncate font-medium">
                           {u.name}

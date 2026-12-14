@@ -18,7 +18,16 @@ export async function userFromBearer(
       eq(users.apiTokenHash, hashToken(token)),
       eq(users.status, "active")
     ),
-    columns: { id: true, name: true, email: true, role: true },
+    columns: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      avatarUpdatedAt: true,
+      viewDefaults: true,
+    },
   })
-  return user ?? null
+  if (!user) return null
+  const { avatarUpdatedAt, ...rest } = user
+  return { ...rest, avatarVersion: avatarUpdatedAt?.getTime() ?? null }
 }

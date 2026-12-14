@@ -48,6 +48,13 @@ export const users = sqliteTable("users", {
   // Jeton des agents IA (MCP) : seule son empreinte SHA-256 est gardée
   apiTokenHash: text("api_token_hash").unique(),
   apiTokenCreatedAt: integer("api_token_created_at", { mode: "timestamp_ms" }),
+  // Photo de profil : fichier dans DATA_DIR/avatars, sa date sert de version
+  avatarUpdatedAt: integer("avatar_updated_at", { mode: "timestamp_ms" }),
+  // Vue ouverte par défaut pour chaque page (« prospects » → adresse)
+  viewDefaults: text("view_defaults", { mode: "json" })
+    .$type<Record<string, string>>()
+    .notNull()
+    .default({}),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })

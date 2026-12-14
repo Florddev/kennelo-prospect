@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useRef, useState, useTransition } from "react"
 
 import { ActionForm } from "@/components/action-form"
 import { CopyButton } from "@/components/copy-button"
@@ -9,15 +9,122 @@ import { Button } from "@/components/ui/button"
 import { CardFooter, CardPanel } from "@/components/ui/card"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { toastManager } from "@/components/ui/toast"
+import { UserAvatar } from "@/components/user-avatar"
 import {
+  changeEmail,
   changePassword,
   generateApiToken,
   revokeApiToken,
+  updateAvatar,
   updateProfile,
 } from "@/lib/auth/actions"
 import { formatDateTime } from "@/lib/format"
 
-export function ProfileForm({ name, email }: { name: string; email: string }) {
+const AVATAR_SIZE = 256
+
+/** Recadre l'image au centre en carré et la réduit, en WebP (PNG à défaut) */
+async function squareImage(file: File) {
+  const bitmap = await createImageBitmap(file)
+  const side = Math.min(bitmap.width, bitmap.height)
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = AVATAR_SIZE
+  canvas
+    .getContext("2d")!
+    .drawImage(
+      bitmap,
+      (bitmap.width - side) / 2,
+      (bitmap.height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      AVATAR_SIZE,
+      AVATAR_SIZE
+    )
+  bitmap.close()
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Image illisible"))),
+      "image/webp",
+      0.85
+    )
+  )
+}
+
+export function AvatarForm({
+  user,
+}: {
+  user: { id: string; name: string; version: number | null }
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [pending, startTransition] = useTransition()
+
+  function send(blob: Blob | null) {
+    startTransition(async () => {
+      const formData = new FormData()
+      if (blob) formData.set("avatar", blob, "avatar")
+      const result = await updateAvatar(formData)
+      toastManager.add(
+        result.ok
+          ? {
+              type: "success",
+              title: blob ? "Photo enregistrée" : "Photo retirée",
+            }
+          : { type: "error", title: result.message ?? "Échec de l'envoi" }
+      )
+    })
+  }
+
+  return (
+    <CardPanel className="flex items-center gap-4">
+      <UserAvatar user={user} className="size-16" fallbackClassName="text-lg" />
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            loading={pending}
+            onClick={() => input.current?.click()}
+          >
+            {user.version ? "Changer la photo" : "Ajouter une photo"}
+          </Button>
+          {user.version && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={() => send(null)}
+            >
+              Retirer
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Image carrée de préférence ; elle est recadrée au centre.
+        </p>
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={async (event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ""
+          if (!file) return
+          try {
+            send(await squareImage(file))
+          } catch {
+            toastManager.add({ type: "error", title: "Image illisible" })
+          }
+        }}
+      />
+    </CardPanel>
+  )
+}
+
+export function ProfileForm({ name }: { name: string }) {
   return (
     <ActionForm
       action={updateProfile}
@@ -32,14 +139,48 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
               <Input required defaultValue={name} autoComplete="name" />
               <FieldError />
             </Field>
-            <Field>
-              <FieldLabel>E-mail</FieldLabel>
-              <Input defaultValue={email} disabled />
-            </Field>
           </CardPanel>
           <CardFooter>
             <Button type="submit" loading={pending}>
               Enregistrer
+            </Button>
+          </CardFooter>
+        </>
+      )}
+    </ActionForm>
+  )
+}
+
+export function EmailForm({ email }: { email: string }) {
+  return (
+    <ActionForm
+      action={changeEmail}
+      success="E-mail modifié"
+      reset
+      className="contents"
+    >
+      {(pending) => (
+        <>
+          <CardPanel className="grid gap-4 sm:grid-cols-2">
+            <Field name="email">
+              <FieldLabel>Nouvel e-mail</FieldLabel>
+              <Input
+                required
+                type="email"
+                placeholder={email}
+                autoComplete="email"
+              />
+              <FieldError />
+            </Field>
+            <Field name="currentPassword">
+              <FieldLabel>Mot de passe actuel</FieldLabel>
+              <Input required type="password" autoComplete="current-password" />
+              <FieldError />
+            </Field>
+          </CardPanel>
+          <CardFooter>
+            <Button type="submit" loading={pending}>
+              Changer l&apos;e-mail
             </Button>
           </CardFooter>
         </>

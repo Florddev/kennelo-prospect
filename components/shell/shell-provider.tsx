@@ -51,6 +51,7 @@ import {
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { displayTitle } from "@/lib/documents/tree"
 import { listPaletteProspects } from "@/lib/search/actions"
+import { viewHref } from "@/lib/views"
 
 type ShellContext = {
   openPalette: () => void
@@ -141,13 +142,13 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
         id: "my-actions",
         label: "Mes actions",
         icon: TaskDaily01Icon,
-        run: go("/actions?responsable=moi"),
+        run: go(viewHref("my-actions", me.viewDefaults)),
       },
       {
         id: "my-prospects",
         label: "Mes prospects",
         icon: UserGroupIcon,
-        run: go("/prospects?responsable=moi"),
+        run: go(viewHref("my-prospects", me.viewDefaults)),
       },
       {
         id: "my-agenda",
@@ -289,6 +290,7 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
   }, [
     router,
     me.role,
+    me.viewDefaults,
     resolvedTheme,
     setTheme,
     newProspect,
