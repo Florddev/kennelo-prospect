@@ -1,15 +1,19 @@
 import {
+  Add01Icon,
   ArrowRight02Icon,
   Call02Icon,
   CheckListIcon,
   File01Icon,
   Files01Icon,
   Globe02Icon,
+  Idea01Icon,
+  Linkedin01Icon,
   Location01Icon,
   Mail01Icon,
   NoteEditIcon,
   PencilEdit02Icon,
   PlayIcon,
+  UserGroupIcon,
   UserIcon,
 } from "@hugeicons/core-free-icons"
 import type { IconSvgElement } from "@hugeicons/react"
@@ -31,6 +35,9 @@ import { OwnerName } from "@/components/owner-avatar"
 import { PageHeader, PageTitle } from "@/components/page-header"
 import { ActivityForm } from "@/components/prospects/activity-form"
 import { TaskItem, TimelineItem } from "@/components/prospects/activity-item"
+import { ContactFormDialog } from "@/components/prospects/contact-form-dialog"
+import { ContactList } from "@/components/prospects/contact-list"
+import { InsightForm, InsightList } from "@/components/prospects/insights-panel"
 import { ProspectFormDialog } from "@/components/prospects/prospect-form-dialog"
 import { StatusSelect } from "@/components/prospects/status-select"
 import { Badge } from "@/components/ui/badge"
@@ -61,6 +68,7 @@ import { listEstablishmentTypes } from "@/lib/grid/service"
 import { deleteProspect } from "@/lib/prospects/actions"
 import { INTERVIEW_STATUS_META, SOURCE_LABELS } from "@/lib/prospects/constants"
 import { getProspect, getProspectSummary } from "@/lib/prospects/queries"
+import { externalUrl } from "@/lib/url"
 import { cn } from "@/lib/utils"
 
 type Props = { params: Promise<{ id: string }> }
@@ -92,11 +100,13 @@ export default async function ProspectPage({ params }: Props) {
   ]
     .filter(Boolean)
     .join(", ")
-  const website = prospect.website
-    ? /^https?:\/\//.test(prospect.website)
-      ? prospect.website
-      : `https://${prospect.website}`
+  const website = prospect.website ? externalUrl(prospect.website) : null
+  const linkedin = prospect.linkedinUrl
+    ? externalUrl(prospect.linkedinUrl)
     : null
+  const contactOptions = prospect.contacts.map(({ id, name }) => ({ id, name }))
+  const contactName = (id: string | null) =>
+    prospect.contacts.find((c) => c.id === id)?.name ?? null
 
   return (
     <>
@@ -154,6 +164,24 @@ export default async function ProspectPage({ params }: Props) {
                   </Badge>
                 )}
               </TabsTab>
+              <TabsTab value="contacts">
+                Contacts
+                <Badge
+                  className="not-in-data-active:text-muted-foreground"
+                  variant="outline"
+                >
+                  {prospect.contacts.length}
+                </Badge>
+              </TabsTab>
+              <TabsTab value="insights">
+                Enseignements
+                <Badge
+                  className="not-in-data-active:text-muted-foreground"
+                  variant="outline"
+                >
+                  {prospect.insights.length}
+                </Badge>
+              </TabsTab>
               <TabsTab value="interviews">
                 Entretiens
                 <Badge
@@ -185,7 +213,10 @@ export default async function ProspectPage({ params }: Props) {
                 </CardFrameHeader>
                 <Card>
                   <CardPanel>
-                    <ActivityForm prospectId={prospect.id} />
+                    <ActivityForm
+                      prospectId={prospect.id}
+                      contacts={contactOptions}
+                    />
                   </CardPanel>
                 </Card>
               </CardFrame>
@@ -199,7 +230,11 @@ export default async function ProspectPage({ params }: Props) {
                     <CardPanel className="py-1">
                       <ul className="divide-y">
                         {tasks.map((a) => (
-                          <TaskItem key={a.id} activity={a} />
+                          <TaskItem
+                            key={a.id}
+                            activity={a}
+                            contact={contactName(a.contactId)}
+                          />
                         ))}
                       </ul>
                     </CardPanel>
@@ -216,7 +251,11 @@ export default async function ProspectPage({ params }: Props) {
                     {history.length > 0 ? (
                       <ol>
                         {history.map((a) => (
-                          <TimelineItem key={a.id} activity={a} />
+                          <TimelineItem
+                            key={a.id}
+                            activity={a}
+                            contact={contactName(a.contactId)}
+                          />
                         ))}
                       </ol>
                     ) : (
@@ -227,6 +266,106 @@ export default async function ProspectPage({ params }: Props) {
                   </CardPanel>
                 </Card>
               </CardFrame>
+            </TabsPanel>
+
+            <TabsPanel value="contacts">
+              {prospect.contacts.length > 0 ? (
+                <CardFrame>
+                  <CardFrameHeader>
+                    <CardFrameTitle>Contacts</CardFrameTitle>
+                    <CardFrameDescription>
+                      Les personnes de l&apos;organisation, chacune avec son
+                      état d&apos;approche.
+                    </CardFrameDescription>
+                    <CardFrameAction>
+                      <ContactFormDialog
+                        prospectId={prospect.id}
+                        render={<Button variant="outline" size="sm" />}
+                      >
+                        <Icon icon={Add01Icon} />
+                        Nouveau contact
+                      </ContactFormDialog>
+                    </CardFrameAction>
+                  </CardFrameHeader>
+                  <Card>
+                    <CardPanel className="py-1">
+                      <ContactList contacts={prospect.contacts} />
+                    </CardPanel>
+                  </Card>
+                </CardFrame>
+              ) : (
+                <Empty className="rounded-2xl border border-dashed py-16">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <Icon icon={UserGroupIcon} />
+                    </EmptyMedia>
+                    <EmptyTitle>Aucun contact</EmptyTitle>
+                    <EmptyDescription>
+                      Ajoutez les personnes à approcher dans cette organisation
+                      : poste, niveau, priorité, profil LinkedIn et état
+                      d&apos;approche.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    <ContactFormDialog
+                      prospectId={prospect.id}
+                      render={<Button />}
+                    >
+                      <Icon icon={Add01Icon} />
+                      Nouveau contact
+                    </ContactFormDialog>
+                  </EmptyContent>
+                </Empty>
+              )}
+            </TabsPanel>
+
+            <TabsPanel value="insights" className="flex flex-col gap-6">
+              <CardFrame>
+                <CardFrameHeader>
+                  <CardFrameTitle>Nouvel enseignement</CardFrameTitle>
+                  <CardFrameDescription>
+                    Problématique, outil cité, verbatim, hypothèse validée ou
+                    non, opportunité.
+                  </CardFrameDescription>
+                </CardFrameHeader>
+                <Card>
+                  <CardPanel>
+                    <InsightForm
+                      prospectId={prospect.id}
+                      contacts={contactOptions}
+                    />
+                  </CardPanel>
+                </Card>
+              </CardFrame>
+
+              {prospect.insights.length > 0 ? (
+                <CardFrame>
+                  <CardFrameHeader>
+                    <CardFrameTitle>Enseignements</CardFrameTitle>
+                  </CardFrameHeader>
+                  <Card>
+                    <CardPanel className="py-1">
+                      <InsightList
+                        insights={prospect.insights}
+                        contacts={contactOptions}
+                      />
+                    </CardPanel>
+                  </Card>
+                </CardFrame>
+              ) : (
+                <Empty className="rounded-2xl border border-dashed py-12">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <Icon icon={Idea01Icon} />
+                    </EmptyMedia>
+                    <EmptyTitle>Rien de noté pour l&apos;instant</EmptyTitle>
+                    <EmptyDescription>
+                      Ce qu&apos;on apprend de ce prospect au fil des échanges
+                      apparaîtra ici.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              )}
             </TabsPanel>
 
             <TabsPanel value="interviews">
@@ -470,6 +609,20 @@ export default async function ProspectPage({ params }: Props) {
                         </a>
                       )}
                     </InfoRow>
+                    {linkedin && (
+                      <InfoRow icon={Linkedin01Icon} label="LinkedIn">
+                        <a
+                          href={linkedin}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="break-all hover:underline"
+                        >
+                          {linkedin
+                            .replace(/^https?:\/\/(www\.)?/, "")
+                            .replace(/\/$/, "")}
+                        </a>
+                      </InfoRow>
+                    )}
                     <InfoRow icon={Location01Icon} label="Adresse">
                       {address || prospect.latitude != null ? (
                         <>

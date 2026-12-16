@@ -39,6 +39,8 @@ export async function listProspects(filters: {
       or(
         like(prospects.establishment, pattern),
         like(prospects.contactName, pattern),
+        // Un contact de la fiche retrouve aussi son prospect
+        sql`exists (select 1 from contacts c where c.prospect_id = ${prospects.id} and (c.name like ${pattern} or c.email like ${pattern}))`,
         like(prospects.city, pattern),
         like(prospects.email, pattern),
         like(prospects.phone, pattern)
@@ -57,6 +59,7 @@ export async function listProspects(filters: {
         orderBy: (a, { asc }) => asc(a.dueAt),
         limit: 1,
       },
+      contacts: { columns: { id: true } },
     },
   })
 }
@@ -77,6 +80,8 @@ export async function getProspect(id: string) {
     where: eq(prospects.id, id),
     with: {
       activities: { orderBy: (a, { desc }) => desc(a.createdAt) },
+      contacts: { orderBy: (c, { asc }) => asc(c.createdAt) },
+      insights: { orderBy: (i, { desc }) => desc(i.createdAt) },
       interviews: { orderBy: (i, { desc }) => desc(i.createdAt) },
     },
   })

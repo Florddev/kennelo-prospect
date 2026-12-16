@@ -24,8 +24,11 @@ import { addActivity } from "@/lib/prospects/actions"
 import {
   ACTIVITY_LABELS,
   ACTIVITY_TYPES,
+  CONTACT_STAGE_META,
+  DATABLE_TYPES,
   EXCHANGE_TYPES,
   isMissed,
+  OUTCOME_FIELD_LABELS,
   OUTCOME_LABELS,
   STATUS_META,
   TYPE_OUTCOMES,
@@ -37,6 +40,7 @@ const PLACEHOLDERS: Record<ActivityType, string> = {
   note: "Point à retenir, information utile…",
   call: "Ce qui s'est dit (facultatif)…",
   email: "Objet ou résumé (facultatif)…",
+  linkedin: "Texte du message ou de l'invitation (facultatif)…",
   meeting: "Objet, lieu (facultatif)…",
   visit: "Compte rendu de la visite…",
   task: "Rappeler pour fixer le rendez-vous…",
@@ -46,6 +50,7 @@ const SAVED: Record<ActivityType, string> = {
   note: "Note ajoutée",
   call: "Appel noté",
   email: "E-mail noté",
+  linkedin: "Échange LinkedIn noté",
   meeting: "Rendez-vous planifié",
   visit: "Visite notée",
   task: "Action planifiée",
@@ -63,7 +68,19 @@ const FOLLOW_UPS: Record<string, string> = {
  * Chaque type a ses champs : résultat d'un appel, sens d'un e-mail,
  * relance après un échange, date et heure d'un rendez-vous.
  */
-export function ActivityForm({ prospectId }: { prospectId: string }) {
+export function ActivityForm({
+  prospectId,
+  contacts = [],
+}: {
+  prospectId: string
+  /** Contacts du prospect, proposés pour rattacher l'entrée */
+  contacts?: { id: string; name: string }[]
+}) {
+  const contactItems = [
+    { value: null, label: "Aucun contact" },
+    ...contacts.map((c) => ({ value: c.id, label: c.name })),
+  ]
+  const [contactId, setContactId] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const [type, setType] = useState<ActivityType>("note")
   // null : valeur par défaut du type (premier résultat, relance si sans réponse)
@@ -83,6 +100,7 @@ export function ActivityForm({ prospectId }: { prospectId: string }) {
   const canFollowUp = EXCHANGE_TYPES.includes(type)
   const currentFollowUp = followUp ?? (isMissed(currentOutcome) ? "1" : "")
   const plans = type === "meeting" || type === "task"
+  const datable = DATABLE_TYPES.includes(type)
 
   function selectType(next: ActivityType) {
     setType(next)
@@ -97,6 +115,7 @@ export function ActivityForm({ prospectId }: { prospectId: string }) {
     formData.set("type", type)
     if (currentOutcome) formData.set("outcome", currentOutcome)
     if (canFollowUp) formData.set("followUp", currentFollowUp)
+    if (contactId) formData.set("contactId", contactId)
 
     startTransition(async () => {
       const result = await addActivity(prospectId, formData)
@@ -112,6 +131,8 @@ export function ActivityForm({ prospectId }: { prospectId: string }) {
         canFollowUp &&
           currentFollowUp &&
           `Relance ${FOLLOW_UPS[currentFollowUp].toLowerCase()}`,
+        result.contactStage &&
+          `Contact passé en « ${CONTACT_STAGE_META[result.contactStage].label} »`,
       ].filter(Boolean)
       setErrors({})
       setOutcome(null)
@@ -154,7 +175,7 @@ export function ActivityForm({ prospectId }: { prospectId: string }) {
       {outcomes && (
         <div className="flex flex-wrap items-center gap-3">
           <span id="activity-outcome" className="text-sm font-medium">
-            {type === "call" ? "Résultat" : "E-mail"}
+            {OUTCOME_FIELD_LABELS[type]}
           </span>
           <ToggleGroup
             aria-labelledby="activity-outcome"
@@ -185,7 +206,41 @@ export function ActivityForm({ prospectId }: { prospectId: string }) {
         <FieldError />
       </Field>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        {contacts.length > 0 && (
+          <Field>
+            <FieldLabel>Contact</FieldLabel>
+            <Select
+              items={contactItems}
+              value={contactId}
+              onValueChange={(value) => setContactId(value)}
+            >
+              <SelectTrigger className="sm:w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {contactItems.map(({ value, label }) => (
+                  <SelectItem key={value ?? ""} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+            <FieldError />
+          </Field>
+        )}
+        {datable && (
+          <Field name="doneOn">
+            <FieldLabel>Date (facultatif)</FieldLabel>
+            <DatePicker
+              key={`done-${type}-${resetKey}`}
+              name="doneOn"
+              placeholder="Aujourd'hui"
+              className="sm:w-56"
+            />
+            <FieldError />
+          </Field>
+        )}
         {canFollowUp && (
           <Field>
             <FieldLabel>Relance</FieldLabel>

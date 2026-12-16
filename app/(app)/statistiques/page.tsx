@@ -43,6 +43,12 @@ const EXCHANGE_SERIES = [
   { key: "call", label: "Appels", color: CATEGORICAL[0], types: ["call"] },
   { key: "email", label: "E-mails", color: CATEGORICAL[1], types: ["email"] },
   {
+    key: "linkedin",
+    label: "LinkedIn",
+    color: CATEGORICAL[3],
+    types: ["linkedin"],
+  },
+  {
     key: "meeting",
     label: "Rendez-vous et visites",
     color: CATEGORICAL[2],

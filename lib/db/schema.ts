@@ -15,7 +15,11 @@ import type { Answers } from "../interviews/answers"
 import {
   ACTIVITY_OUTCOMES,
   ACTIVITY_TYPES,
+  CONTACT_CATEGORIES,
+  CONTACT_PRIORITIES,
+  CONTACT_STAGES,
   GEO_SOURCES,
+  INSIGHT_KINDS,
   INTERVIEW_STATUSES,
   PROSPECT_SOURCES,
   PROSPECT_STATUSES,
@@ -83,6 +87,8 @@ export const prospects = sqliteTable(
     phone: text("phone"),
     email: text("email"),
     website: text("website"),
+    // Page LinkedIn de l'établissement ou de l'enseigne
+    linkedinUrl: text("linkedin_url"),
     // Fiche Google Maps : lien ou identifiant collé, et l'identifiant de lieu
     // (place ID) qu'on en déduit pour afficher photos, note et horaires
     googleMapsUrl: text("google_maps_url"),
@@ -122,6 +128,32 @@ export const prospects = sqliteTable(
   ]
 )
 
+// Personnes d'un prospect, en plus de l'interlocuteur principal de la fiche :
+// chacune a son rôle et son propre état d'approche
+export const contacts = sqliteTable(
+  "contacts",
+  {
+    id: id(),
+    prospectId: text("prospect_id")
+      .notNull()
+      .references(() => prospects.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    role: text("role"),
+    phone: text("phone"),
+    email: text("email"),
+    linkedinUrl: text("linkedin_url"),
+    category: text("category", { enum: CONTACT_CATEGORIES }),
+    priority: text("priority", { enum: CONTACT_PRIORITIES }),
+    stage: text("stage", { enum: CONTACT_STAGES })
+      .notNull()
+      .default("identified"),
+    notes: text("notes"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("contacts_prospect_idx").on(t.prospectId)]
+)
+
 export const activities = sqliteTable(
   "activities",
   {
@@ -129,9 +161,14 @@ export const activities = sqliteTable(
     prospectId: text("prospect_id")
       .notNull()
       .references(() => prospects.id, { onDelete: "cascade" }),
+    // Contact concerné par l'entrée, facultatif
+    contactId: text("contact_id").references(() => contacts.id, {
+      onDelete: "set null",
+    }),
     type: text("type", { enum: ACTIVITY_TYPES }).notNull(),
     content: text("content").notNull(),
-    // Appel : joint ou non ; e-mail : envoyé ou reçu
+    // Appel : joint ou non ; e-mail : envoyé ou reçu ; LinkedIn : invitation
+    // ou message
     outcome: text("outcome", { enum: ACTIVITY_OUTCOMES }),
     // Une activité avec échéance non faite = prochaine action
     dueAt: integer("due_at", { mode: "timestamp_ms" }),
@@ -143,6 +180,29 @@ export const activities = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index("activities_prospect_idx").on(t.prospectId)]
+)
+
+// Enseignements tirés d'un prospect : problématiques, outils cités,
+// verbatims, hypothèses validées ou non, opportunités
+export const insights = sqliteTable(
+  "insights",
+  {
+    id: id(),
+    prospectId: text("prospect_id")
+      .notNull()
+      .references(() => prospects.id, { onDelete: "cascade" }),
+    // Contact qui l'a dit, facultatif
+    contactId: text("contact_id").references(() => contacts.id, {
+      onDelete: "set null",
+    }),
+    kind: text("kind", { enum: INSIGHT_KINDS }).notNull(),
+    content: text("content").notNull(),
+    authorId: text("author_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("insights_prospect_idx").on(t.prospectId)]
 )
 
 export const interviews = sqliteTable(
@@ -313,15 +373,39 @@ export const sessionsRelations = relations(sessions, ({ one }) => ({
 
 export const prospectsRelations = relations(prospects, ({ one, many }) => ({
   activities: many(activities),
+  contacts: many(contacts),
+  insights: many(insights),
   interviews: many(interviews),
   owner: one(users, { fields: [prospects.ownerId], references: [users.id] }),
   documents: many(documents),
+}))
+
+export const contactsRelations = relations(contacts, ({ one }) => ({
+  prospect: one(prospects, {
+    fields: [contacts.prospectId],
+    references: [prospects.id],
+  }),
+}))
+
+export const insightsRelations = relations(insights, ({ one }) => ({
+  prospect: one(prospects, {
+    fields: [insights.prospectId],
+    references: [prospects.id],
+  }),
+  contact: one(contacts, {
+    fields: [insights.contactId],
+    references: [contacts.id],
+  }),
 }))
 
 export const activitiesRelations = relations(activities, ({ one }) => ({
   prospect: one(prospects, {
     fields: [activities.prospectId],
     references: [prospects.id],
+  }),
+  contact: one(contacts, {
+    fields: [activities.contactId],
+    references: [contacts.id],
   }),
   author: one(users, { fields: [activities.authorId], references: [users.id] }),
 }))
@@ -353,6 +437,8 @@ export const documentsRelations = relations(documents, ({ one }) => ({
 export type User = typeof users.$inferSelect
 export type Prospect = typeof prospects.$inferSelect
 export type Activity = typeof activities.$inferSelect
+export type Contact = typeof contacts.$inferSelect
+export type Insight = typeof insights.$inferSelect
 export type Interview = typeof interviews.$inferSelect
 export type Document = typeof documents.$inferSelect
 export type EstablishmentType = typeof establishmentTypes.$inferSelect

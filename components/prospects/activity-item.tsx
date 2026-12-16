@@ -50,9 +50,12 @@ export function DueBadge({
 export function TaskItem({
   activity,
   prospect,
+  contact,
 }: {
   activity: Activity
   prospect?: { id: string; establishment: string }
+  /** Personne concernée, sur la fiche du prospect */
+  contact?: string | null
 }) {
   const [pending, startTransition] = useTransition()
 
@@ -75,6 +78,9 @@ export function TaskItem({
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="text-sm leading-snug">{activity.content}</p>
+        {contact && (
+          <span className="text-xs text-muted-foreground">{contact}</span>
+        )}
         {prospect && (
           <Link
             href={`/prospects/${prospect.id}`}
@@ -95,8 +101,14 @@ export function TaskItem({
   )
 }
 
-/** Entrée de l'historique de suivi (frise) */
-export function TimelineItem({ activity }: { activity: Activity }) {
+/** Entrée de l'historique de suivi (frise) ; `contact` : la personne concernée */
+export function TimelineItem({
+  activity,
+  contact,
+}: {
+  activity: Activity
+  contact?: string | null
+}) {
   const icon = ACTIVITY_ICONS[activity.type]
   const date = activity.doneAt ?? activity.createdAt
   const author = useTeam().nameOf(activity.authorId)
@@ -123,6 +135,7 @@ export function TimelineItem({ activity }: { activity: Activity }) {
             {isStatusChange ? "Statut" : ACTIVITY_LABELS[activity.type]}
             {activity.outcome && ` · ${OUTCOME_LABELS[activity.outcome]}`}
           </span>
+          {contact && <span className="text-foreground">{contact}</span>}
           {formatDateTime(date)}
           {author && <span>par {author}</span>}
         </p>
