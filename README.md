@@ -87,6 +87,18 @@ Quelques règles de calcul :
 
 Les couleurs des graphiques viennent d'une palette vérifiée pour le daltonisme, en clair comme en sombre (variables `--dv-*` dans `app/globals.css`). Chaque graphique a une vue tableau (« Voir les données »).
 
+## Contacts, LinkedIn et enseignements
+
+Un prospect peut être une enseigne ou un réseau, avec plusieurs personnes à approcher. La fiche garde son interlocuteur principal et ajoute trois choses.
+
+- **Onglet Contacts** : une ligne par personne, avec son poste, son niveau (terrain, régional, RH, IT, direction), sa priorité, son profil LinkedIn et ses notes. Chaque contact a son **état d'approche** : À rechercher, Identifié, Invitation envoyée, Connecté, Message envoyé, Répondu, Discovery planifiée, Discovery réalisée, Besoin identifié, Pilote potentiel, Pas de besoin, À relancer plus tard. Le statut du prospect, lui, continue de suivre l'établissement dans le pipeline. La recherche de prospects trouve aussi le nom et l'e-mail des contacts.
+- **Échanges LinkedIn** : dans le suivi, le type « LinkedIn » note une invitation envoyée ou acceptée, un message envoyé ou reçu. Une entrée de suivi peut être rattachée à un contact : son nom s'affiche dans l'historique, et un échange LinkedIn fait avancer son état d'approche (jamais reculer). La fiche a aussi un champ « Page LinkedIn » pour l'établissement.
+- **Onglet Enseignements** : ce qu'on apprend au fil des échanges, classé par type (problématique, outil mentionné, verbatim, hypothèse validée, hypothèse invalidée, opportunité), avec le contact qui l'a dit.
+
+**Saisie après coup** : une note ou un échange déjà fait (appel, e-mail, LinkedIn, visite) peut recevoir sa vraie date dans le champ « Date ». Il est alors rangé à ce jour dans l'historique et dans les statistiques, à midi. Une relance demandée en même temps reste comptée à partir d'aujourd'hui.
+
+Supprimer un contact garde son historique et ses enseignements sur la fiche, sans son nom.
+
 ## Avatar des prospects
 
 L'avatar d'un prospect est l'**icône de son site**. Le serveur cherche le site dans cet ordre :
@@ -154,7 +166,6 @@ Le bouton **Masquer la liste** laisse toute la place à la carte (`?liste=masque
 
 Chaque prospect de la liste montre la première photo de sa fiche Google Maps (avec la clé d'API ; sinon l'icône de son site ou ses initiales), ses activités, sa ville, son statut, sa prochaine action (en rouge si elle est en retard) et son responsable. Au survol d'un point, un aperçu affiche la photo, l'adresse, le téléphone et la prochaine action. Les photos ne sont chargées qu'à l'affichage, et leur adresse est gardée 1 h côté serveur pour limiter les appels facturés par Google.
 
-
 La page **Carte** place chaque prospect d'après son adresse. Le serveur cherche la position auprès de la [Géoplateforme de l'IGN](https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage) (adresses françaises, gratuit, sans clé) quand un prospect est créé ou que son adresse change. Les prospects encore sans position sont localisés à l'ouverture de la carte. Le champ « Coordonnées GPS » du formulaire est prioritaire sur l'adresse, par exemple pour un lieu-dit.
 
 La couleur d'un point donne le statut ; un point creux signale un prospect « À contacter ». L'icône donne l'activité principale : maison pour une pension, soleil pour une garderie, ciseaux pour un toilettage. La légende et la barre de filtres trient par type, statut et responsable.
@@ -184,7 +195,7 @@ Le contenu est stocké en Markdown (table `documents`). Le menu « ⋯ » du doc
 
 ## Agents IA (MCP)
 
-L'app expose un serveur [MCP](https://modelcontextprotocol.io) sur `/api/mcp`. Un agent IA (Claude, etc.) peut y chercher, créer et suivre des prospects, lire les documents, et lire ou modifier les grilles d'entretien et les types d'établissement.
+L'app expose un serveur [MCP](https://modelcontextprotocol.io) sur `/api/mcp`. Un agent IA (Claude, etc.) peut y chercher, créer et suivre des prospects, gérer leurs contacts et leurs enseignements, lire et écrire les documents, et lire ou modifier les grilles d'entretien et les types d'établissement.
 
 1. Dans **Mon compte**, créez un jeton. Il n'est affiché qu'une fois.
 2. Branchez l'agent avec l'adresse `https://<votre-domaine>/api/mcp` et l'en-tête `Authorization: Bearer <jeton>`. Par exemple, avec Claude Code :
@@ -200,13 +211,16 @@ L'agent agit au nom du compte du jeton : ce qu'il crée est attribué à ce comp
 | Outil                                                                                                             | Rôle                                                                                                          |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `search_prospects`                                                                                                | Chercher par texte, statut ou responsable                                                                     |
-| `get_prospect`                                                                                                    | Fiche complète avec son historique                                                                            |
+| `get_prospect`                                                                                                    | Fiche complète : contacts, historique, enseignements, entretiens                                              |
 | `create_prospect`                                                                                                 | Créer un prospect ; refusé si un prospect semblable existe (même nom et ville, même e-mail ou même téléphone) |
 | `update_prospect`                                                                                                 | Modifier des champs, changer le statut avec une raison                                                        |
-| `add_activity`                                                                                                    | Note, appel, e-mail, visite, rendez-vous, action à faire                                                      |
+| `add_activity`                                                                                                    | Note, appel, e-mail, échange LinkedIn, visite, rendez-vous, action à faire ; contact et date réelle en option |
+| `add_contact`, `update_contact`, `delete_contact`                                                                 | Gérer les personnes d'un prospect et leur état d'approche                                                     |
+| `add_insight`, `delete_insight`                                                                                   | Noter une problématique, un outil cité, un verbatim, une hypothèse validée ou non, une opportunité            |
 | `list_actions`                                                                                                    | Actions et rendez-vous à venir                                                                                |
 | `list_team`                                                                                                       | Membres à qui confier un prospect                                                                             |
 | `list_documents`, `get_document`                                                                                  | Lister les documents, lire leur contenu en Markdown                                                           |
+| `create_document`, `update_document`                                                                              | Écrire un document en Markdown, le rattacher à un prospect ou le ranger sous un autre                         |
 | `list_establishment_types`, `create_establishment_type`, `update_establishment_type`, `delete_establishment_type` | Gérer les types d'établissement                                                                               |
 | `list_grids`, `get_grid`                                                                                          | Lire les grilles d'entretien (parties, questions, champs, débrief)                                            |
 | `create_grid`, `update_grid`, `delete_grid`                                                                       | Créer (vierge ou copie), modifier, supprimer une grille                                                       |
@@ -214,7 +228,7 @@ L'agent agit au nom du compte du jeton : ce qu'il crée est attribué à ce comp
 | `save_question`, `delete_question`                                                                                | Ajouter, modifier ou supprimer une question                                                                   |
 | `suggest_interview_grids`, `preview_interview`, `start_interview`                                                 | Choisir et combiner des grilles pour l'entretien d'un prospect, en voir le résultat, préparer l'entretien     |
 
-Les outils appliquent les mêmes règles que l'interface : validation, historique des statuts, avancement automatique du pipeline. Les seules suppressions possibles concernent les grilles, leurs questions et les types d'établissement inutilisés.
+Les outils appliquent les mêmes règles que l'interface : validation, historique des statuts, avancement automatique du pipeline. Les seules suppressions possibles concernent les contacts, les enseignements, les grilles, leurs questions et les types d'établissement inutilisés.
 
 ## Déploiement (Docker et CloudPanel)
 
