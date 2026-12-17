@@ -4,10 +4,14 @@ import { z } from "zod"
 
 import { db } from "@/lib/db"
 import { manualCoordinates } from "@/lib/geo/coordinates"
-import { users, type Prospect } from "@/lib/db/schema"
+import { contacts, users, type Prospect } from "@/lib/db/schema"
 import {
   ACTIVITY_OUTCOMES,
   ACTIVITY_TYPES,
+  CONTACT_CATEGORIES,
+  CONTACT_PRIORITIES,
+  CONTACT_STAGES,
+  INSIGHT_KINDS,
   PROSPECT_SOURCES,
   PROSPECT_STATUSES,
 } from "@/lib/prospects/constants"
@@ -17,14 +21,21 @@ import {
   listProspects,
 } from "@/lib/prospects/queries"
 import {
+  editContact,
   editProspect,
   findDuplicates,
   insertActivity,
+  insertContact,
+  insertInsight,
   insertProspect,
+  removeContact,
+  removeInsight,
 } from "@/lib/prospects/service"
 import {
   activitySchema,
+  contactSchema,
   fieldErrors,
+  insightSchema,
   prospectSchema,
 } from "@/lib/prospects/validation"
 import { listTeamMembers } from "@/lib/users/queries"
@@ -43,6 +54,7 @@ const prospectFields = {
   phone: text("Téléphone"),
   email: text("E-mail"),
   website: text("Site web ou page (Facebook…)"),
+  linkedinUrl: text("Page LinkedIn de l'établissement ou de l'enseigne"),
   googleMapsUrl: text(
     "Lien de la fiche Google Maps (www.google.com/maps/place/… ou maps.app.goo.gl/…) ou son identifiant de lieu (place ID). Sert à afficher photos, note et horaires. Chaîne vide = retirer."
   ),
@@ -78,6 +90,32 @@ const prospectFields = {
     "E-mail du membre qui suit le prospect (voir list_team). Chaîne vide = personne."
   ),
 }
+
+const contactFields = {
+  name: z.string().describe("Nom de la personne"),
+  role: text("Poste (directrice régionale, responsable de magasin…)"),
+  phone: text("Téléphone"),
+  email: text("E-mail"),
+  linkedinUrl: text("Profil LinkedIn"),
+  category: z
+    .enum(CONTACT_CATEGORIES)
+    .optional()
+    .describe(
+      "Niveau dans l'organisation : field (terrain), regional, hr (RH), it, executive (direction), other"
+    ),
+  priority: z.enum(CONTACT_PRIORITIES).optional().describe("high, medium, low"),
+  stage: z
+    .enum(CONTACT_STAGES)
+    .optional()
+    .describe(
+      "État de l'approche : to_research (à rechercher), identified (par défaut), invited (invitation envoyée), connected, messaged, replied, discovery_scheduled, discovery_done, need_identified, pilot_candidate, no_need, later (à relancer plus tard)"
+    ),
+  notes: text("Notes : pourquoi cette personne, ce qu'on veut comprendre"),
+}
+
+const CONTACT_KEYS = Object.keys(
+  contactSchema.shape
+) as (keyof typeof contactSchema.shape)[]
 
 const PROSPECT_KEYS = Object.keys(prospectSchema.shape) as (keyof Prospect &
   keyof typeof prospectSchema.shape)[]
@@ -197,6 +235,7 @@ export const TOOLS: Tool[] = [
           segments: p.segments,
           status: p.status,
           contactName: p.contactName,
+          contacts: p.contacts.length,
           phone: p.phone,
           email: p.email,
           owner: names.get(p.ownerId ?? "") ?? null,
@@ -216,25 +255,49 @@ export const TOOLS: Tool[] = [
     name: "get_prospect",
     title: "Lire une fiche prospect",
     description:
-      "Fiche complète d'un prospect avec son historique (échanges, notes, actions à faire) et ses entretiens.",
+      "Fiche complète d'un prospect : ses contacts et leur état d'approche, son historique (échanges, notes, actions à faire), ses enseignements et ses entretiens.",
     readOnly: true,
     input: z.object({ id: z.string().describe("Id du prospect") }),
     async run({ id }, { origin }) {
       const [prospect, names] = await Promise.all([getProspect(id), nameMap()])
       if (!prospect) throw new ToolError("Prospect introuvable")
-      const { activities, interviews, ownerId, ...fields } = prospect
+      const { activities, contacts, insights, interviews, ownerId, ...fields } =
+        prospect
+      const contactNames = new Map(contacts.map((c) => [c.id, c.name]))
       return {
         ...fields,
         owner: names.get(ownerId ?? "") ?? null,
         url: `${origin}/prospects/${prospect.id}`,
-        activities: activities.slice(0, 50).map((a) => ({
+        contacts: contacts.map((c) => ({
+          id: c.id,
+          name: c.name,
+          role: c.role,
+          category: c.category,
+          priority: c.priority,
+          stage: c.stage,
+          phone: c.phone,
+          email: c.email,
+          linkedinUrl: c.linkedinUrl,
+          notes: c.notes,
+          updatedAt: day(c.updatedAt),
+        })),
+        activities: activities.slice(0, 100).map((a) => ({
           id: a.id,
           type: a.type,
           outcome: a.outcome,
           content: a.content,
+          contact: contactNames.get(a.contactId ?? "") ?? null,
           dueAt: day(a.dueAt),
           doneAt: day(a.doneAt),
           author: names.get(a.authorId ?? "") ?? null,
+        })),
+        insights: insights.map((i) => ({
+          id: i.id,
+          kind: i.kind,
+          content: i.content,
+          contact: contactNames.get(i.contactId ?? "") ?? null,
+          date: day(i.createdAt),
+          author: names.get(i.authorId ?? "") ?? null,
         })),
         interviews: interviews.map((i) => ({
           id: i.id,
@@ -320,6 +383,8 @@ export const TOOLS: Tool[] = [
             dueAt: "",
             dueTime: "",
             followUp: "",
+            contactId: "",
+            doneOn: "",
           }),
           user.id
         )
@@ -331,7 +396,7 @@ export const TOOLS: Tool[] = [
     name: "add_activity",
     title: "Ajouter une entrée de suivi",
     description:
-      "Ajoute au suivi d'un prospect : note, appel (call), e-mail, visite (déjà faits), rendez-vous (meeting) ou action à faire (task). Un échange fait avancer le prospect « à contacter » à « contacté », un rendez-vous à « RDV planifié ».",
+      "Ajoute au suivi d'un prospect : note, appel (call), e-mail, échange LinkedIn, visite (déjà faits), rendez-vous (meeting) ou action à faire (task). Un échange fait avancer le prospect « à contacter » à « contacté », un rendez-vous à « RDV planifié ». Avec contactId, un échange LinkedIn fait aussi avancer l'état du contact (invitation envoyée, connecté, message envoyé, répondu).",
     input: z.object({
       prospectId: z.string(),
       type: z.enum(ACTIVITY_TYPES),
@@ -340,8 +405,14 @@ export const TOOLS: Tool[] = [
         .enum(ACTIVITY_OUTCOMES)
         .optional()
         .describe(
-          "Obligatoire pour call (reached, no_answer, voicemail) et email (sent, received)"
+          "Obligatoire pour call (reached, no_answer, voicemail), email (sent, received) et linkedin (invitation_sent, invitation_accepted, message_sent, message_received)"
         ),
+      contactId: text(
+        "Id d'un contact du prospect (voir get_prospect) : la personne concernée par l'entrée"
+      ),
+      date: text(
+        "AAAA-MM-JJ : date réelle d'une note ou d'un échange déjà fait, pour le saisir après coup. Par défaut : maintenant. Pas pour meeting ni task."
+      ),
       dueDate: text(
         "AAAA-MM-JJ : date du rendez-vous (obligatoire) ou échéance de l'action"
       ),
@@ -350,19 +421,21 @@ export const TOOLS: Tool[] = [
         .union([z.literal(1), z.literal(3), z.literal(7), z.literal(14)])
         .optional()
         .describe(
-          "Après un appel, e-mail ou visite : crée une relance dans N jours"
+          "Après un appel, e-mail, échange LinkedIn ou visite : crée une relance dans N jours"
         ),
     }),
     async run(
-      { prospectId, followUpDays, dueDate, ...args },
+      { prospectId, followUpDays, dueDate, date, ...args },
       { user, origin }
     ) {
       const data = parseOrThrow(activitySchema, {
         outcome: "",
         content: "",
         dueTime: "",
+        contactId: "",
         ...defined(args),
         dueAt: dueDate ?? "",
+        doneOn: date ?? "",
         followUp: followUpDays ? String(followUpDays) : "",
       })
       const result = await insertActivity(prospectId, data, user.id)
@@ -370,8 +443,110 @@ export const TOOLS: Tool[] = [
       return {
         id: result.id,
         newStatus: result.status ?? null,
+        newContactStage: result.contactStage ?? null,
         url: `${origin}/prospects/${prospectId}`,
       }
+    },
+  }),
+
+  tool({
+    name: "add_contact",
+    title: "Ajouter un contact",
+    description:
+      "Ajoute une personne à un prospect (une enseigne ou un réseau a plusieurs interlocuteurs). Chaque contact a son poste, son niveau, sa priorité, son profil LinkedIn et son propre état d'approche. Vérifiez avec get_prospect qu'il n'y est pas déjà.",
+    input: z.object({
+      prospectId: z.string().describe("Id du prospect"),
+      ...contactFields,
+    }),
+    async run({ prospectId, ...args }, { origin }) {
+      const data = parseOrThrow(contactSchema, {
+        ...Object.fromEntries(CONTACT_KEYS.map((key) => [key, ""])),
+        stage: "identified",
+        ...defined(args),
+      })
+      const result = await insertContact(prospectId, data)
+      if (!result.ok) failed(result)
+      return { id: result.id, url: `${origin}/prospects/${prospectId}` }
+    },
+  }),
+
+  tool({
+    name: "update_contact",
+    title: "Modifier un contact",
+    description:
+      "Met à jour les champs donnés d'un contact ; les autres ne changent pas. Sert aussi à changer son état d'approche (stage). Chaîne vide = effacer le champ.",
+    input: z.object({
+      id: z.string().describe("Id du contact"),
+      ...contactFields,
+      name: contactFields.name.optional(),
+    }),
+    async run({ id, ...args }, { origin }) {
+      const current = await db.query.contacts.findFirst({
+        where: eq(contacts.id, id),
+      })
+      if (!current) throw new ToolError("Contact introuvable")
+      const data = parseOrThrow(contactSchema, {
+        ...Object.fromEntries(
+          CONTACT_KEYS.map((key) => [key, current[key] ?? ""])
+        ),
+        ...defined(args),
+      })
+      const result = await editContact(id, data)
+      if (!result.ok) failed(result)
+      return { id, url: `${origin}/prospects/${current.prospectId}` }
+    },
+  }),
+
+  tool({
+    name: "delete_contact",
+    title: "Supprimer un contact",
+    description:
+      "Supprime un contact d'un prospect. Son historique et ses enseignements restent sur la fiche, sans son nom.",
+    destructive: true,
+    input: z.object({ id: z.string().describe("Id du contact") }),
+    async run({ id }) {
+      const result = await removeContact(id)
+      if (!result.ok) failed(result)
+      return { deleted: id }
+    },
+  }),
+
+  tool({
+    name: "add_insight",
+    title: "Ajouter un enseignement",
+    description:
+      "Note ce qu'on apprend d'un prospect : problématique évoquée (problem), outil mentionné (tool), verbatim (quote), hypothèse validée ou invalidée, opportunité. Un enseignement par appel, court et factuel.",
+    input: z.object({
+      prospectId: z.string().describe("Id du prospect"),
+      kind: z
+        .enum(INSIGHT_KINDS)
+        .describe(
+          "problem, tool, quote, hypothesis_validated, hypothesis_invalidated, opportunity"
+        ),
+      content: z.string().describe("Texte de l'enseignement"),
+      contactId: text("Id du contact qui l'a dit, s'il y en a un"),
+    }),
+    async run({ prospectId, ...args }, { user, origin }) {
+      const data = parseOrThrow(insightSchema, {
+        contactId: "",
+        ...defined(args),
+      })
+      const result = await insertInsight(prospectId, data, user.id)
+      if (!result.ok) failed(result)
+      return { id: result.id, url: `${origin}/prospects/${prospectId}` }
+    },
+  }),
+
+  tool({
+    name: "delete_insight",
+    title: "Supprimer un enseignement",
+    description: "Supprime un enseignement d'un prospect.",
+    destructive: true,
+    input: z.object({ id: z.string().describe("Id de l'enseignement") }),
+    async run({ id }) {
+      const result = await removeInsight(id)
+      if (!result.ok) failed(result)
+      return { deleted: id }
     },
   }),
 

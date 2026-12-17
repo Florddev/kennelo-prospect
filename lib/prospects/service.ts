@@ -6,23 +6,37 @@ import { revalidatePath } from "next/cache"
 
 import { db } from "@/lib/db"
 import { normalizeSegments } from "@/lib/grid/service"
-import { activities, prospects, users } from "@/lib/db/schema"
+import {
+  activities,
+  contacts,
+  insights,
+  prospects,
+  users,
+} from "@/lib/db/schema"
 import { daysFromNow, toDateInput } from "@/lib/format"
 
 import {
+  CONTACT_STAGES,
   EXCHANGE_TYPES,
   followUpLabel,
   isMissed,
+  LINKEDIN_STAGES,
   TYPE_OUTCOMES,
   type ActivityOutcome,
   type ActivityType,
+  type ContactStage,
   type ProspectStatus,
 } from "./constants"
 import { logStatusChange } from "./history"
 import { locateProspect, locationFor } from "./location"
 import { iconSourceChanged, refreshProspectIcon } from "./icon"
 import { placeIdFor } from "./place"
-import type { ActivityInput, ProspectInput } from "./validation"
+import type {
+  ActivityInput,
+  ContactInput,
+  InsightInput,
+  ProspectInput,
+} from "./validation"
 
 export type ServiceResult<T = object> =
   | ({ ok: true; id: string } & T)
@@ -173,6 +187,36 @@ function advancedStatus(
 
 const at = (day: string, time: string) => new Date(`${day}T${time}:00`)
 
+/** Le contact doit appartenir au prospect */
+async function contactOf(prospectId: string, contactId: string | null) {
+  if (!contactId) return null
+  return (
+    (await db.query.contacts.findFirst({
+      where: and(
+        eq(contacts.id, contactId),
+        eq(contacts.prospectId, prospectId)
+      ),
+      columns: { id: true, stage: true },
+    })) ?? false
+  )
+}
+
+/**
+ * Un échange LinkedIn fait avancer le contact (invitation, connexion,
+ * message, réponse) ; ne le fait jamais reculer
+ */
+function advancedStage(
+  stage: ContactStage,
+  type: ActivityType,
+  outcome: ActivityOutcome | null
+): ContactStage | null {
+  const next = type === "linkedin" && outcome ? LINKEDIN_STAGES[outcome] : null
+  if (!next) return null
+  return CONTACT_STAGES.indexOf(next) > CONTACT_STAGES.indexOf(stage)
+    ? next
+    : null
+}
+
 /**
  * Note, appel, e-mail, visite : déjà faits, avec une relance facultative.
  * Rendez-vous et « À faire » : à venir.
@@ -181,8 +225,10 @@ export async function insertActivity(
   prospectId: string,
   data: ActivityInput,
   actorId: string
-): Promise<ServiceResult<{ status?: ProspectStatus }>> {
-  const { type, content, dueAt, dueTime, followUp } = data
+): Promise<
+  ServiceResult<{ status?: ProspectStatus; contactStage?: ContactStage }>
+> {
+  const { type, content, dueAt, dueTime, followUp, doneOn } = data
   const outcome = TYPE_OUTCOMES[type] ? data.outcome : null
 
   const prospect = await db.query.prospects.findFirst({
@@ -190,12 +236,20 @@ export async function insertActivity(
     columns: { status: true },
   })
   if (!prospect) return { ok: false, message: "Prospect introuvable" }
+  const contact = await contactOf(prospectId, data.contactId)
+  if (contact === false)
+    return { ok: false, errors: { contactId: "Contact introuvable" } }
 
   const pending = type === "meeting" || type === "task"
+  // Échange noté après coup : daté du jour où il a eu lieu, à midi
+  const now = new Date()
+  const doneAt =
+    doneOn && doneOn !== toDateInput(now) ? at(doneOn, "12:00") : now
   const [created] = await db
     .insert(activities)
     .values({
       prospectId,
+      contactId: contact?.id ?? null,
       type,
       outcome,
       content: content || (type === "meeting" ? "Rendez-vous" : ""),
@@ -204,7 +258,9 @@ export async function insertActivity(
         pending && dueAt
           ? at(dueAt, type === "meeting" ? dueTime || "00:00" : "09:00")
           : null,
-      doneAt: pending ? null : new Date(),
+      doneAt: pending ? null : doneAt,
+      // L'historique est trié par date de création
+      ...(pending ? {} : { createdAt: doneAt }),
       authorId: actorId,
     })
     .returning({ id: activities.id })
@@ -212,6 +268,7 @@ export async function insertActivity(
   if (followUp && EXCHANGE_TYPES.includes(type)) {
     await db.insert(activities).values({
       prospectId,
+      contactId: contact?.id ?? null,
       type: "task",
       content: followUpLabel(type, outcome),
       dueAt: at(toDateInput(daysFromNow(Number(followUp))), "09:00"),
@@ -227,8 +284,103 @@ export async function insertActivity(
   if (status)
     await logStatusChange(prospectId, prospect.status, status, actorId)
 
+  const contactStage = contact
+    ? advancedStage(contact.stage, type, outcome)
+    : null
+  if (contact && contactStage)
+    await db
+      .update(contacts)
+      .set({ stage: contactStage })
+      .where(eq(contacts.id, contact.id))
+
   revalidateProspect(prospectId)
-  return { ok: true, id: created.id, ...(status ? { status } : {}) }
+  return {
+    ok: true,
+    id: created.id,
+    ...(status ? { status } : {}),
+    ...(contactStage ? { contactStage } : {}),
+  }
+}
+
+async function prospectExists(id: string) {
+  const found = await db.query.prospects.findFirst({
+    where: eq(prospects.id, id),
+    columns: { id: true },
+  })
+  return found != null
+}
+
+export async function insertContact(
+  prospectId: string,
+  data: ContactInput
+): Promise<ServiceResult> {
+  if (!(await prospectExists(prospectId)))
+    return { ok: false, message: "Prospect introuvable" }
+  const [created] = await db
+    .insert(contacts)
+    .values({ prospectId, ...data })
+    .returning({ id: contacts.id })
+  revalidateProspect(prospectId)
+  return { ok: true, id: created.id }
+}
+
+export async function editContact(
+  id: string,
+  data: Partial<ContactInput>
+): Promise<ServiceResult> {
+  const [updated] = await db
+    .update(contacts)
+    .set(data)
+    .where(eq(contacts.id, id))
+    .returning({ prospectId: contacts.prospectId })
+  if (!updated) return { ok: false, message: "Contact introuvable" }
+  revalidateProspect(updated.prospectId)
+  return { ok: true, id }
+}
+
+/** L'historique et les enseignements du contact restent sur la fiche */
+export async function removeContact(id: string): Promise<ServiceResult> {
+  const [deleted] = await db
+    .delete(contacts)
+    .where(eq(contacts.id, id))
+    .returning({ prospectId: contacts.prospectId })
+  if (!deleted) return { ok: false, message: "Contact introuvable" }
+  revalidateProspect(deleted.prospectId)
+  return { ok: true, id }
+}
+
+export async function insertInsight(
+  prospectId: string,
+  data: InsightInput,
+  actorId: string
+): Promise<ServiceResult> {
+  if (!(await prospectExists(prospectId)))
+    return { ok: false, message: "Prospect introuvable" }
+  const contact = await contactOf(prospectId, data.contactId)
+  if (contact === false)
+    return { ok: false, errors: { contactId: "Contact introuvable" } }
+  const [created] = await db
+    .insert(insights)
+    .values({
+      prospectId,
+      contactId: contact?.id ?? null,
+      kind: data.kind,
+      content: data.content,
+      authorId: actorId,
+    })
+    .returning({ id: insights.id })
+  revalidateProspect(prospectId)
+  return { ok: true, id: created.id }
+}
+
+export async function removeInsight(id: string): Promise<ServiceResult> {
+  const [deleted] = await db
+    .delete(insights)
+    .where(eq(insights.id, id))
+    .returning({ prospectId: insights.prospectId })
+  if (!deleted) return { ok: false, message: "Enseignement introuvable" }
+  revalidateProspect(deleted.prospectId)
+  return { ok: true, id }
 }
 
 /** 9 derniers chiffres du téléphone : « +33 6 12… » = « 06.12… » */

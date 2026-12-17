@@ -1,9 +1,15 @@
-// Outils MCP : documents (lecture), types d'établissement et grilles
-// d'entretien (lecture et modification). Mêmes règles que l'interface.
+// Outils MCP : documents, types d'établissement et grilles d'entretien
+// (lecture et modification). Mêmes règles que l'interface.
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import { getDocument, listDocuments } from "@/lib/documents/queries"
+import {
+  attachDocument,
+  insertDocument,
+  revalidateDocuments,
+  writeDocument,
+} from "@/lib/documents/service"
 import { ancestorsOf, displayTitle } from "@/lib/documents/tree"
 import { listDocumentNodes } from "@/lib/documents/queries"
 import { normalizeText } from "@/lib/format"
@@ -134,6 +140,81 @@ export const CONTENT_TOOLS = [
         updatedBy: doc.updatedBy?.name ?? null,
         url: `${origin}/documents/${doc.id}`,
       }
+    },
+  }),
+
+  tool({
+    name: "create_document",
+    title: "Créer un document",
+    description:
+      "Crée un document (compte rendu, stratégie de compte, note…) en Markdown : titres, listes, tableaux, liens. Rattachez-le à un prospect avec prospectId pour qu'il apparaisse sur sa fiche, ou rangez-le sous un autre document avec parentId.",
+    input: z.object({
+      title: z.string().describe("Titre du document"),
+      content: z
+        .string()
+        .describe("Contenu en Markdown, sans répéter le titre"),
+      prospectId: z
+        .string()
+        .optional()
+        .describe("Id du prospect auquel rattacher le document"),
+      parentId: z
+        .string()
+        .optional()
+        .describe(
+          "Id du document parent : le nouveau devient une de ses sous-pages"
+        ),
+    }),
+    async run(input, { user, origin }) {
+      const result = await insertDocument(input, user.id)
+      if (!result.ok) throw new ToolError(result.message)
+      return { id: result.id, url: `${origin}/documents/${result.id}` }
+    },
+  }),
+
+  tool({
+    name: "update_document",
+    title: "Modifier un document",
+    description:
+      "Remplace le titre et/ou le contenu (Markdown) d'un document, ou change son prospect. Le contenu donné remplace tout l'ancien : lisez-le d'abord avec get_document, et repartez de ce texte pour ne rien perdre.",
+    input: z.object({
+      id: z.string().describe("Id du document"),
+      title: z.string().optional().describe("Nouveau titre"),
+      content: z
+        .string()
+        .optional()
+        .describe("Nouveau contenu complet, en Markdown"),
+      prospectId: z
+        .string()
+        .optional()
+        .describe("Id du prospect à rattacher ; chaîne vide = aucun"),
+    }),
+    async run({ id, title, content, prospectId }, { user, origin }) {
+      const current = await getDocument(id)
+      if (!current) throw new ToolError("Document introuvable")
+      if (title !== undefined || content !== undefined) {
+        const saved = await writeDocument(
+          id,
+          { title, content },
+          current.version,
+          user.id
+        )
+        if (!saved.ok)
+          throw new ToolError(
+            "message" in saved
+              ? saved.message
+              : "Le document vient d'être modifié par quelqu'un d'autre : relisez-le avec get_document puis réessayez"
+          )
+      }
+      if (prospectId !== undefined) {
+        const attached = await attachDocument(
+          id,
+          prospectId.trim() || null,
+          user.id
+        )
+        if (!attached.ok) throw new ToolError(attached.message)
+      }
+      revalidateDocuments()
+      return { id, url: `${origin}/documents/${id}` }
     },
   }),
 

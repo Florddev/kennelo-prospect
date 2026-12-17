@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { saveDocument, type SaveResult } from "@/lib/documents/actions"
+import { saveDocument } from "@/lib/documents/actions"
+import type { SaveResult } from "@/lib/documents/service"
 
 export type SaveState =
   | { status: "saved" | "pending" | "saving" }

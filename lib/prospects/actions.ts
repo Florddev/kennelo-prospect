@@ -8,20 +8,31 @@ import { requireUser } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { activities, prospects } from "@/lib/db/schema"
 
-import type { ProspectStatus } from "./constants"
+import {
+  CONTACT_STAGES,
+  type ContactStage,
+  type ProspectStatus,
+} from "./constants"
 import { locatePendingProspects } from "./location"
 import { isProspectStatus } from "./queries"
 import {
   changeProspectStatus,
+  editContact,
   editProspect,
   insertActivity,
+  insertContact,
+  insertInsight,
   insertProspect,
+  removeContact,
+  removeInsight,
   revalidateProspect,
 } from "./service"
 import { removeProspectIcon } from "./icon"
 import {
   activitySchema,
+  contactSchema,
   fieldErrors,
+  insightSchema,
   prospectSchema,
   readForm,
 } from "./validation"
@@ -78,7 +89,9 @@ export async function deleteProspect(id: string) {
 export async function addActivity(
   prospectId: string,
   formData: FormData
-): Promise<ActionResult & { status?: ProspectStatus }> {
+): Promise<
+  ActionResult & { status?: ProspectStatus; contactStage?: ContactStage }
+> {
   const user = await requireUser()
   const parsed = readForm(activitySchema, formData)
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) }
@@ -133,4 +146,54 @@ export async function deleteActivity(id: string): Promise<ActionResult> {
     .returning({ prospectId: activities.prospectId })
   if (deleted) revalidateProspect(deleted.prospectId)
   return { ok: true, id }
+}
+
+export async function createContact(
+  prospectId: string,
+  formData: FormData
+): Promise<ActionResult> {
+  await requireUser()
+  const parsed = readForm(contactSchema, formData)
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) }
+  return insertContact(prospectId, parsed.data)
+}
+
+export async function updateContact(
+  id: string,
+  formData: FormData
+): Promise<ActionResult> {
+  await requireUser()
+  const parsed = readForm(contactSchema, formData)
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) }
+  return editContact(id, parsed.data)
+}
+
+export async function updateContactStage(
+  id: string,
+  stage: string
+): Promise<ActionResult> {
+  await requireUser()
+  if (!CONTACT_STAGES.includes(stage as ContactStage))
+    return { ok: false, message: "État invalide" }
+  return editContact(id, { stage: stage as ContactStage })
+}
+
+export async function deleteContact(id: string): Promise<ActionResult> {
+  await requireUser()
+  return removeContact(id)
+}
+
+export async function addInsight(
+  prospectId: string,
+  formData: FormData
+): Promise<ActionResult> {
+  const user = await requireUser()
+  const parsed = readForm(insightSchema, formData)
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) }
+  return insertInsight(prospectId, parsed.data, user.id)
+}
+
+export async function deleteInsight(id: string): Promise<ActionResult> {
+  await requireUser()
+  return removeInsight(id)
 }

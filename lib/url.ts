@@ -7,3 +7,8 @@ export function publicOrigin(headers: Headers) {
     (/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? "http" : "https")
   return `${proto}://${host}`
 }
+
+/** Lien cliquable depuis une adresse saisie avec ou sans « https:// » */
+export function externalUrl(value: string) {
+  return /^https?:\/\//i.test(value) ? value : `https://${value}`
+}

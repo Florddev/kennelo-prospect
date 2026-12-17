@@ -17,7 +17,10 @@ Vous agissez au nom du compte qui a créé le jeton : vos ajouts lui sont attrib
 - Renseignez au mieux ville, téléphone, site web, segments et source (web pour un annuaire ou Google Maps).
 - N'inventez aucune donnée : laissez vide ce que vous ne savez pas.
 - Les dates sont en heure de Paris, au format AAAA-MM-JJ.
-- Documents : list_documents puis get_document pour lire leur contenu (Markdown).
+- Une enseigne ou un réseau = un seul prospect, avec un contact par personne (add_contact). L'interlocuteur de la fiche (contactName) reste la personne principale. Le statut du prospect suit l'établissement dans le pipeline ; l'état d'approche de chaque personne est sur son contact (stage).
+- Échanges LinkedIn : add_activity avec type linkedin, le contactId de la personne, et date si l'échange a eu lieu un autre jour. Mettez dans content le texte exact envoyé.
+- Ce qu'on apprend (problématiques, outils cités, verbatims, hypothèses validées ou non, opportunités) va dans add_insight, pas dans les notes.
+- Documents : list_documents puis get_document pour lire leur contenu (Markdown) ; create_document et update_document pour écrire.
 - Grilles d'entretien : lisez la grille avec get_grid avant de la modifier, et prenez-la comme modèle de structure. Une partie partagée entre plusieurs grilles (sharedWith) est un bloc commun : la modifier change toutes ces grilles. Gardez l'id des questions existantes. Un entretien peut combiner plusieurs grilles (une générale + celles des activités du prospect) : suggest_interview_grids, preview_interview puis start_interview.`
 
 type Message = {

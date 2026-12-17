@@ -255,6 +255,14 @@ export function ProspectFormDialog({
                 />
                 <FieldError />
               </Field>
+              <Field name="linkedinUrl" className="sm:col-span-2">
+                <FieldLabel>Page LinkedIn</FieldLabel>
+                <Input
+                  defaultValue={prospect?.linkedinUrl ?? ""}
+                  placeholder="https://www.linkedin.com/company/…"
+                />
+                <FieldError />
+              </Field>
               <Field name="googleMapsUrl" className="sm:col-span-2">
                 <FieldLabel>Fiche Google Maps</FieldLabel>
                 <Input
