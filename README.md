@@ -215,6 +215,7 @@ L'agent agit au nom du compte du jeton : ce qu'il crée est attribué à ce comp
 | `create_prospect`                                                                                                 | Créer un prospect ; refusé si un prospect semblable existe (même nom et ville, même e-mail ou même téléphone) |
 | `update_prospect`                                                                                                 | Modifier des champs, changer le statut avec une raison                                                        |
 | `add_activity`                                                                                                    | Note, appel, e-mail, échange LinkedIn, visite, rendez-vous, action à faire ; contact et date réelle en option |
+| `complete_activity`, `delete_activity`                                                                            | Cocher ou rouvrir une action, supprimer une entrée de suivi                                                   |
 | `add_contact`, `update_contact`, `delete_contact`                                                                 | Gérer les personnes d'un prospect et leur état d'approche                                                     |
 | `add_insight`, `delete_insight`                                                                                   | Noter une problématique, un outil cité, un verbatim, une hypothèse validée ou non, une opportunité            |
 | `list_actions`                                                                                                    | Actions et rendez-vous à venir                                                                                |
@@ -228,7 +229,7 @@ L'agent agit au nom du compte du jeton : ce qu'il crée est attribué à ce comp
 | `save_question`, `delete_question`                                                                                | Ajouter, modifier ou supprimer une question                                                                   |
 | `suggest_interview_grids`, `preview_interview`, `start_interview`                                                 | Choisir et combiner des grilles pour l'entretien d'un prospect, en voir le résultat, préparer l'entretien     |
 
-Les outils appliquent les mêmes règles que l'interface : validation, historique des statuts, avancement automatique du pipeline. Les seules suppressions possibles concernent les contacts, les enseignements, les grilles, leurs questions et les types d'établissement inutilisés.
+Les outils appliquent les mêmes règles que l'interface : validation, historique des statuts, avancement automatique du pipeline. Les seules suppressions possibles concernent les entrées de suivi, les contacts, les enseignements, les grilles, leurs questions et les types d'établissement inutilisés.
 
 ## Déploiement (Docker et CloudPanel)
 
