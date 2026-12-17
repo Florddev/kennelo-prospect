@@ -1,6 +1,10 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // `next dev` signale aux agents les montées de version de sécurité dans AGENTS.md
+    agentUpgrade: "security",
+  },
   // Anciennes adresses, avant le regroupement des vues et des paramètres
   async redirects() {
     return [
