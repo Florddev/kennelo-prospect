@@ -28,8 +28,10 @@ import {
   insertContact,
   insertInsight,
   insertProspect,
+  removeActivity,
   removeContact,
   removeInsight,
+  setActivityDone,
 } from "@/lib/prospects/service"
 import {
   activitySchema,
@@ -446,6 +448,39 @@ export const TOOLS: Tool[] = [
         newContactStage: result.contactStage ?? null,
         url: `${origin}/prospects/${prospectId}`,
       }
+    },
+  }),
+
+  tool({
+    name: "complete_activity",
+    title: "Cocher une action",
+    description:
+      "Marque comme faite une action à faire (task) ou un rendez-vous (meeting) : il quitte la liste « À faire » et rejoint l'historique. done: false le rouvre. Les ids sont donnés par get_prospect et list_actions.",
+    input: z.object({
+      id: z.string().describe("Id de l'action ou du rendez-vous"),
+      done: z
+        .boolean()
+        .optional()
+        .describe("true (par défaut) : fait ; false : à refaire"),
+    }),
+    async run({ id, done = true }) {
+      const result = await setActivityDone(id, done)
+      if (!result.ok) failed(result)
+      return { id, done }
+    },
+  }),
+
+  tool({
+    name: "delete_activity",
+    title: "Supprimer une entrée de suivi",
+    description:
+      "Supprime une entrée du suivi d'un prospect : une action devenue sans objet, ou une entrée saisie par erreur. Pour une action réellement faite, préférez complete_activity, qui la garde dans l'historique.",
+    destructive: true,
+    input: z.object({ id: z.string().describe("Id de l'entrée") }),
+    async run({ id }) {
+      const result = await removeActivity(id)
+      if (!result.ok) failed(result)
+      return { deleted: id }
     },
   }),
 

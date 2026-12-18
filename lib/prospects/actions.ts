@@ -23,9 +23,11 @@ import {
   insertContact,
   insertInsight,
   insertProspect,
+  removeActivity,
   removeContact,
   removeInsight,
   revalidateProspect,
+  setActivityDone,
 } from "./service"
 import { removeProspectIcon } from "./icon"
 import {
@@ -102,15 +104,10 @@ export async function toggleActivityDone(id: string): Promise<ActionResult> {
   await requireUser()
   const activity = await db.query.activities.findFirst({
     where: eq(activities.id, id),
+    columns: { doneAt: true },
   })
   if (!activity) return { ok: false, message: "Action introuvable" }
-
-  await db
-    .update(activities)
-    .set({ doneAt: activity.doneAt ? null : new Date() })
-    .where(eq(activities.id, id))
-  revalidateProspect(activity.prospectId)
-  return { ok: true, id }
+  return setActivityDone(id, !activity.doneAt)
 }
 
 /** Reporte l'échéance d'une action (« AAAA-MM-JJ ») */
@@ -140,11 +137,7 @@ export async function rescheduleActivity(
 
 export async function deleteActivity(id: string): Promise<ActionResult> {
   await requireUser()
-  const [deleted] = await db
-    .delete(activities)
-    .where(eq(activities.id, id))
-    .returning({ prospectId: activities.prospectId })
-  if (deleted) revalidateProspect(deleted.prospectId)
+  await removeActivity(id)
   return { ok: true, id }
 }
 

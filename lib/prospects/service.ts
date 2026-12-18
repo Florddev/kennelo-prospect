@@ -302,6 +302,31 @@ export async function insertActivity(
   }
 }
 
+/** Coche une action ou un rendez-vous, ou le rouvre */
+export async function setActivityDone(
+  id: string,
+  done: boolean
+): Promise<ServiceResult> {
+  const [updated] = await db
+    .update(activities)
+    .set({ doneAt: done ? new Date() : null })
+    .where(eq(activities.id, id))
+    .returning({ prospectId: activities.prospectId })
+  if (!updated) return { ok: false, message: "Action introuvable" }
+  revalidateProspect(updated.prospectId)
+  return { ok: true, id }
+}
+
+export async function removeActivity(id: string): Promise<ServiceResult> {
+  const [deleted] = await db
+    .delete(activities)
+    .where(eq(activities.id, id))
+    .returning({ prospectId: activities.prospectId })
+  if (!deleted) return { ok: false, message: "Entrée introuvable" }
+  revalidateProspect(deleted.prospectId)
+  return { ok: true, id }
+}
+
 async function prospectExists(id: string) {
   const found = await db.query.prospects.findFirst({
     where: eq(prospects.id, id),
