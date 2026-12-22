@@ -43,6 +43,8 @@ export const PROSPECT_SOURCES = [
   "web",
   "event",
   "network",
+  // Formulaire de contact du site Kennelo (POST /api/leads)
+  "landing",
   "other",
 ] as const
 export type ProspectSource = (typeof PROSPECT_SOURCES)[number]
@@ -54,6 +56,7 @@ export const SOURCE_LABELS: Record<ProspectSource, string> = {
   web: "Internet / annuaire",
   event: "Salon / événement",
   network: "Réseau personnel",
+  landing: "Formulaire du site",
   other: "Autre",
 }
 

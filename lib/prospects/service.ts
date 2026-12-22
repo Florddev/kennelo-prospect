@@ -220,11 +220,12 @@ function advancedStage(
 /**
  * Note, appel, e-mail, visite : déjà faits, avec une relance facultative.
  * Rendez-vous et « À faire » : à venir.
+ * `actorId` vide : entrée créée sans membre, par le formulaire du site.
  */
 export async function insertActivity(
   prospectId: string,
   data: ActivityInput,
-  actorId: string
+  actorId: string | null
 ): Promise<
   ServiceResult<{ status?: ProspectStatus; contactStage?: ContactStage }>
 > {
