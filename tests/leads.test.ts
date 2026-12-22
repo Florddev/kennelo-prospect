@@ -11,8 +11,9 @@ import { after, before, test } from "node:test"
 import Database from "better-sqlite3"
 
 const SECRET = "test-secret-not-for-production"
-// Doit correspondre à LEADS_MAX_REQUESTS (lib/leads/rate-limit.ts)
-const MAX_REQUESTS = 20
+// Doivent correspondre à lib/leads/rate-limit.ts
+const MAX_PER_VISITOR = 20
+const MAX_REJECTED = 30
 
 type Server = { url: string; dataDir: string; process: ChildProcess }
 const servers: Server[] = []
@@ -74,18 +75,22 @@ const lead = {
   locale: "fr",
 }
 
+// Appels sans secret valide envoyés au serveur `app`, tous tests confondus
+let rejected = 0
+
 function send(
   server: Server,
   body: unknown,
-  { secret = SECRET, ip = "198.51.100.1" } = {}
+  { secret = SECRET, visitorIp = "198.51.100.1" } = {}
 ) {
+  if (server === app && secret !== SECRET) rejected++
   return fetch(`${server.url}/api/leads`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${secret}`,
-      // Posé par Cloudflare devant l'app
-      "CF-Connecting-IP": ip,
+      // Posé par la Server Action de la landing
+      "X-Visitor-IP": visitorIp,
     },
     body: JSON.stringify(body),
   })
@@ -175,18 +180,53 @@ test("200 : même e-mail, la note s'ajoute à la fiche existante", async () => {
   assert.deepEqual(counts, { prospects: 1, contacts: 1, notes: 3 })
 })
 
-test("429 au-delà de la limite par IP", async () => {
-  const ip = "203.0.113.50"
-  for (let i = 0; i < MAX_REQUESTS; i++) {
-    const response = await send(app, lead, { secret: "wrong", ip })
-    assert.equal(response.status, 401)
+test("429 au-delà de la limite par visiteur, les autres visiteurs passent", async () => {
+  const visitorIp = "203.0.113.50"
+  // Corps invalide : compté sans rien créer
+  for (let i = 0; i < MAX_PER_VISITOR; i++) {
+    const response = await send(app, {}, { visitorIp })
+    assert.equal(response.status, 400)
   }
-  const blocked = await send(app, lead, { ip })
+  const blocked = await send(app, {}, { visitorIp })
   assert.equal(blocked.status, 429)
   assert.ok(Number(blocked.headers.get("retry-after")) > 0)
-  // Une autre IP n'est pas concernée
-  const other = await send(app, lead, { secret: "wrong", ip: "203.0.113.51" })
-  assert.equal(other.status, 401)
+
+  const other = await send(app, {}, { visitorIp: "203.0.113.51" })
+  assert.equal(other.status, 400)
+})
+
+test("429 pour les appels sans secret, sans toucher aux vraies demandes", async () => {
+  // L'IP annoncée change à chaque appel : sans secret, elle est ignorée
+  let i = 0
+  while (rejected < MAX_REJECTED) {
+    const response = await send(app, lead, {
+      secret: "wrong",
+      visitorIp: `192.0.2.${i++ % 250}`,
+    })
+    assert.equal(response.status, 401)
+  }
+  const blocked = await send(app, lead, {
+    secret: "wrong",
+    visitorIp: "192.0.2.251",
+  })
+  assert.equal(blocked.status, 429)
+
+  const real = await send(app, {
+    ...lead,
+    email: "paul@toilettage-du-parc.example",
+    organization: "Toilettage du Parc",
+  })
+  assert.equal(real.status, 201)
+})
+
+test("un visiteur dont l'IP est absente ou invalide n'a pas de quota à lui", async () => {
+  // Compteur commun « inconnu » : les deux valeurs le partagent
+  for (let i = 0; i < MAX_PER_VISITOR; i++) {
+    const response = await send(app, {}, { visitorIp: "pas-une-ip" })
+    assert.equal(response.status, 400)
+  }
+  const blocked = await send(app, {}, { visitorIp: "" })
+  assert.equal(blocked.status, 429)
 })
 
 test("503 si LEADS_INGEST_SECRET n'est pas défini", async () => {

@@ -119,7 +119,14 @@ Le formulaire de contact du site Kennelo envoie chaque demande à `POST https://
 
 3. Mettez la même valeur dans `PROSPECT_LEADS_SECRET` du site Kennelo, avec `PROSPECT_LEADS_URL=https://<domaine>/api/leads` (voir `infra/RUNBOOK.md` du dépôt Kennelo).
 
-Sans `LEADS_INGEST_SECRET`, l'adresse répond 503 et le formulaire du site affiche son message d'échec. Réponses : 201 (fiche créée), 200 (e-mail déjà connu, note ajoutée), 400 (champ invalide), 401 (secret absent ou faux), 429 (plus de 20 requêtes en 10 minutes depuis la même IP, lue dans `CF-Connecting-IP` derrière Cloudflare). Toutes les demandes passent par le serveur du site : la limite s'applique donc à son IP, pas à chaque visiteur.
+Sans `LEADS_INGEST_SECRET`, l'adresse répond 503 et le formulaire du site affiche son message d'échec. Réponses : 201 (fiche créée), 200 (e-mail déjà connu, note ajoutée), 400 (champ invalide), 401 (secret absent ou faux), 429 (trop de demandes).
+
+Deux limites, sur 10 minutes, gardées en mémoire (remises à zéro au redémarrage) :
+
+- **Appels sans secret valide** : 30 en tout, quelle que soit leur origine. Leurs en-têtes ne sont pas lus, et ils ne touchent pas au quota des vraies demandes.
+- **Demandes avec le bon secret** : 20 par visiteur du site. Les demandes passent toutes par le serveur du site : son IP ne dit rien du visiteur. La landing transmet donc l'IP du visiteur dans l'en-tête `X-Visitor-IP`, lue seulement après la vérification du secret. Une valeur absente ou invalide tombe dans un compteur commun.
+
+Prospect ne lit aucun en-tête de Cloudflare : l'adresse marche que `<domaine>` soit proxifié ou non.
 
 Tests de l'adresse, sur une base temporaire :
 
