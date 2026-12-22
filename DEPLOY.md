@@ -99,6 +99,34 @@ Ouvrez `https://<domaine>`. **La première personne qui arrive sur le site devie
 
 Le nom `kennelo-prod` évite de remplacer le MCP local (`kennelo`, sur localhost).
 
+## 9. Recevoir les demandes du site Kennelo
+
+Le formulaire de contact du site Kennelo envoie chaque demande à `POST https://<domaine>/api/leads`. Prospect crée une fiche au nom de l'organisation (origine « Formulaire du site », sans responsable), un contact avec le nom, l'e-mail et le téléphone, et une note datée avec l'activité, le nombre d'établissements, le message et la langue. Si l'e-mail existe déjà sur un contact ou une fiche, seule la note est ajoutée à cette fiche.
+
+1. Générez un secret, sur votre poste :
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+2. Donnez-le à Prospect sans l'écrire dans l'historique du shell : collez-le quand `read` l'attend, puis Entrée.
+
+   ```bash
+   read -rs LEADS_INGEST_SECRET && export LEADS_INGEST_SECRET
+   pm2 restart kennelo --update-env
+   pm2 save
+   ```
+
+3. Mettez la même valeur dans `PROSPECT_LEADS_SECRET` du site Kennelo, avec `PROSPECT_LEADS_URL=https://<domaine>/api/leads` (voir `infra/RUNBOOK.md` du dépôt Kennelo).
+
+Sans `LEADS_INGEST_SECRET`, l'adresse répond 503 et le formulaire du site affiche son message d'échec. Réponses : 201 (fiche créée), 200 (e-mail déjà connu, note ajoutée), 400 (champ invalide), 401 (secret absent ou faux), 429 (plus de 20 requêtes en 10 minutes depuis la même IP, lue dans `CF-Connecting-IP` derrière Cloudflare). Toutes les demandes passent par le serveur du site : la limite s'applique donc à son IP, pas à chaque visiteur.
+
+Tests de l'adresse, sur une base temporaire :
+
+```bash
+pnpm build && pnpm test
+```
+
 ## Mettre à jour
 
 ```bash
@@ -127,3 +155,4 @@ Gardez une copie hors du VPS, par exemple avec `scp`.
 | L'app redémarre en boucle | Port déjà pris : lancez `pm2 logs kennelo` |
 | `ERR_TOO_MANY_REDIRECTS` | Cloudflare en mode SSL Flexible : passez en Full (strict) (étape 3) |
 | L'agent IA reçoit une page Cloudflare ou une erreur 403 | Bot Fight Mode : désactivez-le, ou ajoutez une règle WAF qui laisse passer `/api/mcp` |
+| Le formulaire du site affiche son message d'échec | `LEADS_INGEST_SECRET` absent ou différent de `PROSPECT_LEADS_SECRET` (étape 9), ou Bot Fight Mode qui bloque `/api/leads` (même règle WAF que `/api/mcp`) |
